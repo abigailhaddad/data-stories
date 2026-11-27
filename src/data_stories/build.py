@@ -303,7 +303,20 @@ data releases. <a href="feed.xml">One feed for all topics hosted here.</a></p>
     return page(TITLE, body, depth=0)
 
 
-def topic_page(t: Topic, posts: list[Post]) -> str:
+def load_methods(folders: list[Path]) -> dict[str, str]:
+    """methods/<slug>.md from each pipeline repo: how that topic's list is made. Each email links to
+    /<slug>/#how instead of repeating it, so a hosted topic without one stops the build."""
+    out = {}
+    for folder in folders:
+        for f in sorted(Path(folder).glob("*.md")) if Path(folder).is_dir() else []:
+            out[f.stem] = f.read_text(encoding="utf-8")
+    missing = sorted(set(HOSTED) - set(out))
+    if missing:
+        raise SystemExit("no methods/<slug>.md for: " + ", ".join(missing) + " (the emails link to /<slug>/#how)")
+    return out
+
+
+def topic_page(t: Topic, posts: list[Post], method: str = "") -> str:
     if posts:
         items = "\n".join(
             f'<li><a href="{p.week.isoformat()}/">{e(p.subject)}</a>'
@@ -316,7 +329,9 @@ def topic_page(t: Topic, posts: list[Post]) -> str:
 <p class="meta"><a href="feed.xml">RSS feed for {e(t.tag)}</a> · <a href="../">All topics</a></p>
 {single_signup_form(t)}
 <h2>Editions</h2>
-{lst}"""
+{lst}
+<h2 id="how">How this is made</h2>
+{render_markdown(method, f"{SITE_URL}/{t.slug}/") if method else '<p class="empty">Not written yet.</p>'}"""
     return page(f"{t.tag} · {TITLE}", body, depth=1, description=t.description,
                 feed=(f"{TITLE}: {t.tag}", "feed.xml"))
 
@@ -439,7 +454,7 @@ def not_found_page() -> str:
 
 # ---------- build ----------
 
-def build(posts: list[Post], out: Path) -> list[str]:
+def build(posts: list[Post], out: Path, methods: dict[str, str] | None = None) -> list[str]:
     out = Path(out)
     if out.name != "dist":
         raise SystemExit(f"refusing to wipe {out}: the output directory must be named dist")
@@ -455,7 +470,7 @@ def build(posts: list[Post], out: Path) -> list[str]:
                              SITE_URL + "/feed.xml", newest_first(posts)[:ALL_FEED_ITEMS])}
     for slug, t in HOSTED.items():
         ps = by_topic[slug]
-        files[f"{slug}/index.html"] = topic_page(t, ps)
+        files[f"{slug}/index.html"] = topic_page(t, ps, (methods or {}).get(slug, ""))
         files[f"{slug}/feed.xml"] = rss(f"{TITLE}: {t.tag}", f"{SITE_URL}/{slug}/", t.description,
                                         f"{SITE_URL}/{slug}/feed.xml", ps[:FEED_ITEMS])
         for i, p in enumerate(ps):
@@ -474,12 +489,14 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--posts", type=Path, action="append", default=[],
                     help="a posts/ folder holding <slug>/<YYYY-MM-DD>.md (repeatable)")
+    ap.add_argument("--methods", type=Path, action="append", default=[],
+                    help="a methods/ folder holding <slug>.md: how each topic is made (repeatable)")
     ap.add_argument("--out", type=Path, default=Path("dist"))
     a = ap.parse_args(argv)
     posts, notes = load_posts(a.posts)
     for n in notes:
         print(n)
-    files = build(posts, a.out)
+    files = build(posts, a.out, load_methods(a.methods) if a.methods else None)
     counts = {s: sum(1 for p in posts if p.topic.slug == s) for s in HOSTED}
     print(f"{len(posts)} editions ({', '.join(f'{s} {n}' for s, n in counts.items())}); {len(files)} files in {a.out}")
     return 0
