@@ -61,7 +61,7 @@ TOPICS: tuple[Topic, ...] = (
           "Weekly: federal job postings in occupations with fewer than 10 postings on USAJobs in the past year.",
           slug="weird", repo=USAJOBS),
     Topic("Blink-and-you-missed-it jobs",
-          "Weekly: GS-14 and up federal job postings that were open for 2 days or less, including ones that "
+          "Weekly: GS-14 and up federal job postings that were open for 1 day or less, including ones that "
           "closed early.",
           slug="short", repo=USAJOBS),
     Topic("Still Not Plain Language Job Titles",
