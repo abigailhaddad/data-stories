@@ -195,3 +195,20 @@ def test_paths_lowercase_404_root_absolute_and_dist_guard(tmp_path):
     assert not re.search(r'(?:href|src)="(?!/|https?:)', nf)
     with pytest.raises(SystemExit, match="must be named dist"):
         B.build([], tmp_path / "site")
+
+
+def test_topic_page_has_how_section_and_missing_methods_stop_the_build(tmp_path):
+    import pytest
+    from data_stories import build as b
+    m = tmp_path / "methods"
+    m.mkdir()
+    for slug in b.HOSTED:
+        (m / f"{slug}.md").write_text(f"Method for {slug}, with a [link](https://example.org).")
+    methods = b.load_methods([m])
+    out = tmp_path / "dist"
+    b.build([], out, methods)
+    page = (out / "senior-tech" / "index.html").read_text()
+    assert 'id="how"' in page and "Method for senior-tech" in page
+    (m / "pra.md").unlink()
+    with pytest.raises(SystemExit):
+        b.load_methods([m])
