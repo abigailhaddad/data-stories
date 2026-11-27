@@ -51,8 +51,8 @@ TOPICS: tuple[Topic, ...] = (
           "Weekly: federal Other Transaction award records newly public in FPDS, with a few picked out.",
           site="https://ota-watch.abigailhaddad.com/", feed="https://ota-watch.abigailhaddad.com/feed.xml"),
     Topic("Senior tech jobs",
-          "Weekly: federal job postings at GS-14 and up or on senior pay plans in IT, computer science, computer "
-          "engineering, data science and operations research.",
+          "Weekly: federal job postings at GS-15 or equivalent and up, or on senior pay plans, in IT, computer "
+          "science, computer engineering, data science and operations research.",
           slug="senior-tech", repo=USAJOBS),
     Topic("Schedule Policy/Career jobs",
           "Weekly: federal job postings placed in Schedule Policy/Career, the at-will category.",
@@ -61,7 +61,7 @@ TOPICS: tuple[Topic, ...] = (
           "Weekly: federal job postings in occupations with fewer than 10 postings on USAJobs in the past year.",
           slug="weird", repo=USAJOBS),
     Topic("Blink-and-you-missed-it jobs",
-          "Weekly: GS-13 and up federal job postings that were open for less than 4 days, including ones that "
+          "Weekly: GS-14 and up federal job postings that were open for 2 days or less, including ones that "
           "closed early.",
           slug="short", repo=USAJOBS),
     Topic("Worst-edited job postings",
