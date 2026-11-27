@@ -1,0 +1,80 @@
+"""The twelve topics of the Federal Data Stories Buttondown list.
+
+`tag` is the Buttondown tag name, exactly; the sign-up form sends it and the pipelines put it in each post's
+front matter. `description` is the tag's public_description in Buttondown (GET /v1/tags), copied here so the
+build needs no API key. If a description changes in Buttondown, change it here too.
+
+A topic is either hosted here (`slug` set: its editions come from posts/<slug>/ in `repo`) or has its own site
+(`site` set), which the home page links to along with its feed, if it has one.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Topic:
+    tag: str
+    description: str
+    slug: str | None = None          # hosted here
+    repo: str | None = None          # GitHub repo whose posts/<slug>/ holds the editions
+    site: str | None = None          # its own site
+    feed: str | None = None          # its own site's RSS feed
+    extra: tuple[tuple[str, str], ...] = ()   # other links: (text, url)
+
+    @property
+    def hosted(self) -> bool:
+        return self.slug is not None
+
+
+USAJOBS = "abigailhaddad/usajobs-weekly"
+TRACKER = "abigailhaddad/tracker-weekly"
+
+TOPICS: tuple[Topic, ...] = (
+    Topic("J&A digest",
+          "Daily: new justifications and approvals for non-competitive contracts posted on SAM.gov.",
+          site="https://woah-jas.abigailhaddad.com/", feed="https://woah-jas.abigailhaddad.com/feed.xml"),
+    Topic("RFP Watch",
+          "Weekly: federal services and construction solicitations and sources-sought notices, with a few picked out.",
+          site="https://rfp-watch.abigailhaddad.com/", feed="https://rfp-watch.abigailhaddad.com/feed.xml"),
+    Topic("OPM data releases",
+          "Monthly, when OPM releases it: new federal workforce data on hires, departures and headcount, with the "
+          "biggest changes by agency.",
+          site="https://huggingface.co/datasets/impactproject/opm-ehri-data",
+          extra=(("Release log", "https://github.com/Impact-Map/opm_ehri_data/issues?q=is%3Aissue+%22EHRI+Data+Update%22+in%3Atitle"),)),
+    Topic("Regulations.gov weekly",
+          "Weekly: the regulations.gov dockets drawing the most comments, new dockets, sudden jumps, and comment "
+          "periods about to close.",
+          site="https://reg-comments-weekly.abigailhaddad.com/",
+          feed="https://reg-comments-weekly.abigailhaddad.com/feed.xml"),
+    Topic("OTA Watch",
+          "Weekly: federal Other Transaction award records newly public in FPDS, with a few picked out.",
+          site="https://ota-watch.abigailhaddad.com/", feed="https://ota-watch.abigailhaddad.com/feed.xml"),
+    Topic("Senior tech jobs",
+          "Weekly: federal job postings at GS-14 and up or on senior pay plans in IT, computer science, computer "
+          "engineering, data science and operations research.",
+          slug="senior-tech", repo=USAJOBS),
+    Topic("Schedule Policy/Career jobs",
+          "Weekly: federal job postings placed in Schedule Policy/Career, the at-will category.",
+          slug="spc", repo=USAJOBS),
+    Topic("Weird jobs",
+          "Weekly: federal job postings in occupations with fewer than 10 postings on USAJobs in the past year.",
+          slug="weird", repo=USAJOBS),
+    Topic("Blink-and-you-missed-it jobs",
+          "Weekly: GS-13 and up federal job postings that were open for less than 4 days, including ones that "
+          "closed early.",
+          slug="short", repo=USAJOBS),
+    Topic("Worst-edited job postings",
+          "Weekly: the federal job postings with the most copyediting errors, each error quoted from the posting.",
+          slug="edits", repo=USAJOBS),
+    Topic("Jones Act",
+          "Weekly, when something happens: new bills, actions and Congressional Record mentions touching the Jones "
+          "Act, from the Recoding America legislative issue tracker.",
+          slug="jones-act", repo=TRACKER),
+    Topic("Paperwork Reduction Act",
+          "Weekly, when something happens: new bills, actions and Congressional Record mentions touching the "
+          "Paperwork Reduction Act, from the Recoding America legislative issue tracker.",
+          slug="pra", repo=TRACKER),
+)
+
+HOSTED = {t.slug: t for t in TOPICS if t.hosted}

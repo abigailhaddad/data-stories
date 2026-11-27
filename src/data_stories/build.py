@@ -1,0 +1,489 @@
+"""Build the Federal Data Stories hub, https://data-stories.abigailhaddad.com
+
+    python -m data_stories.build --posts ../usajobs-weekly/posts --posts ../tracker-weekly/posts --out dist
+
+Reads posts/<slug>/<YYYY-MM-DD>.md from each --posts folder (each file: front matter, then the email body in
+Markdown exactly as sent) and writes, all paths lowercase:
+
+    index.html                    what the list is, a card per topic, sign-up form with a checkbox per topic
+    <slug>/index.html             one hosted topic's editions, newest first
+    <slug>/<week>/index.html      one edition
+    <slug>/feed.xml               RSS 2.0 per hosted topic (valid and empty until the first edition)
+    feed.xml                      RSS 2.0, every hosted topic
+    style.css, signup.js, 404.html, _headers
+
+A post that breaks the contract (unknown slug, topic that isn't the slug's Buttondown tag, week that isn't the
+file name or a Monday, bad sent_at, "[Example]" subject, duplicate week) stops the build with every problem
+listed. Nothing is skipped silently.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import email.utils
+import html
+import json
+import re
+import shutil
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urljoin
+from zoneinfo import ZoneInfo
+
+from markdown_it import MarkdownIt
+
+from .topics import HOSTED, TOPICS, Topic
+
+SITE_URL = "https://data-stories.abigailhaddad.com"
+TITLE = "Federal Data Stories"
+SUBSCRIBE_FORM_URL = "https://buttondown.com/api/emails/embed-subscribe/abigailhaddad"
+REPO_URL = "https://github.com/abigailhaddad/data-stories"
+FEED_ITEMS = 50          # per-topic feed
+ALL_FEED_ITEMS = 100     # combined feed
+EASTERN = ZoneInfo("America/New_York")
+REQUIRED = ("topic", "slug", "week", "subject", "sent_at")
+FILE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.md$")
+
+
+class PostError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Post:
+    topic: Topic
+    week: dt.date
+    subject: str
+    sent_at: dt.datetime
+    body: str
+    source: str
+
+    @property
+    def path(self) -> str:
+        return f"{self.topic.slug}/{self.week.isoformat()}/"
+
+
+# ---------- reading posts ----------
+
+def parse_front_matter(text: str) -> tuple[dict, str]:
+    """`key: value` lines between --- fences. A value in double quotes is a JSON string (the pipelines write it
+    with json.dumps); anything else is taken as-is."""
+    text = text.lstrip("﻿").replace("\r\n", "\n")
+    if not text.startswith("---\n"):
+        raise PostError("does not start with a --- front-matter line")
+    end = text.find("\n---\n", 3)
+    if end < 0:
+        raise PostError("front matter has no closing --- line")
+    meta: dict[str, str] = {}
+    for line in text[4:end].split("\n"):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if ":" not in line:
+            raise PostError(f"front-matter line is not key: value: {line!r}")
+        k, v = line.split(":", 1)
+        k, v = k.strip(), v.strip()
+        if k in meta:
+            raise PostError(f"front-matter key {k!r} appears twice")
+        if v.startswith('"'):
+            try:
+                v = json.loads(v)
+            except json.JSONDecodeError as exc:
+                raise PostError(f"{k}: quoted value is not a valid JSON string: {exc}") from None
+            if not isinstance(v, str):
+                raise PostError(f"{k}: quoted value is not a string")
+        meta[k] = v
+    return meta, text[end + 5:]
+
+
+def parse_sent_at(s: str) -> dt.datetime:
+    try:
+        t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        raise PostError(f"sent_at is not an ISO timestamp: {s!r}") from None
+    if t.tzinfo is None:
+        raise PostError(f"sent_at has no time zone: {s!r}")
+    return t.astimezone(dt.timezone.utc)
+
+
+def read_post(path: Path) -> Post:
+    slug_dir = path.parent.name
+    if slug_dir not in HOSTED:
+        raise PostError(f"folder {slug_dir!r} is not a hosted topic slug ({', '.join(sorted(HOSTED))})")
+    if not FILE_RE.match(path.name):
+        raise PostError("file name is not YYYY-MM-DD.md")
+    meta, body = parse_front_matter(path.read_text(encoding="utf-8"))
+    missing = [k for k in REQUIRED if not meta.get(k)]
+    if missing:
+        raise PostError(f"front matter is missing {', '.join(missing)}")
+    topic = HOSTED[slug_dir]
+    if meta["slug"] != slug_dir:
+        raise PostError(f"slug {meta['slug']!r} is not the folder name {slug_dir!r}")
+    if meta["topic"] != topic.tag:
+        raise PostError(f"topic {meta['topic']!r} is not the Buttondown tag for {slug_dir!r}: {topic.tag!r}")
+    try:
+        week = dt.date.fromisoformat(meta["week"])
+    except ValueError:
+        raise PostError(f"week is not a date: {meta['week']!r}") from None
+    if meta["week"] != path.stem:
+        raise PostError(f"week {meta['week']} is not the file name {path.name}")
+    if week.weekday() != 0:
+        raise PostError(f"week {week} is not a Monday")
+    subject = meta["subject"].strip()
+    if subject.lower().startswith("[example]"):
+        raise PostError("subject starts with [Example]: examples are never published")
+    if not body.strip():
+        raise PostError("body is empty")
+    return Post(topic, week, subject, parse_sent_at(meta["sent_at"]), body.strip("\n") + "\n", str(path))
+
+
+def load_posts(folders: list[Path]) -> tuple[list[Post], list[str]]:
+    """Every post under each folder's <slug>/*.md. Returns (posts, notes); raises SystemExit listing every
+    broken post. A missing folder is a note, not an error: the pipelines create posts/ on their first send."""
+    posts, errors, notes = [], [], []
+    seen: dict[tuple[str, dt.date], str] = {}
+    for folder in folders:
+        if not folder.is_dir():
+            notes.append(f"{folder}: no posts folder yet")
+            continue
+        for entry in sorted(folder.iterdir()):
+            if entry.name.startswith("."):
+                continue
+            if not entry.is_dir():
+                errors.append(f"{entry}: expected only <slug>/ folders in posts/")
+                continue
+            files = sorted(p for p in entry.iterdir() if not p.name.startswith("."))
+            for p in files:
+                try:
+                    post = read_post(p)
+                except PostError as exc:
+                    errors.append(f"{p}: {exc}")
+                    continue
+                key = (post.topic.slug, post.week)
+                if key in seen:
+                    errors.append(f"{p}: same topic and week as {seen[key]}")
+                    continue
+                seen[key] = str(p)
+                posts.append(post)
+    if errors:
+        raise SystemExit("Posts that break the contract:\n  " + "\n  ".join(errors))
+    return posts, notes
+
+
+def newest_first(posts: list[Post]) -> list[Post]:
+    return sorted(posts, key=lambda p: (p.week, p.sent_at, p.topic.slug), reverse=True)
+
+
+# ---------- Markdown ----------
+
+def render_markdown(md: str, base_url: str) -> str:
+    """CommonMark with raw HTML off: any HTML in the email shows as text. markdown-it drops javascript:, vbscript:,
+    file: and non-image data: links. Every link and image is made absolute against base_url, so the same HTML
+    works on the page and in feed readers."""
+    parser = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": False})
+
+    def link_open(renderer, tokens, idx, options, env):
+        tok = tokens[idx]
+        tok.attrSet("href", urljoin(base_url, tok.attrGet("href") or ""))
+        return renderer.renderToken(tokens, idx, options, env)
+
+    def image(renderer, tokens, idx, options, env):
+        tok = tokens[idx]
+        tok.attrSet("src", urljoin(base_url, tok.attrGet("src") or ""))
+        return type(renderer).image(renderer, tokens, idx, options, env)
+
+    parser.add_render_rule("link_open", link_open)
+    parser.add_render_rule("image", image)
+    return parser.render(md)
+
+
+# ---------- HTML ----------
+
+def e(s) -> str:
+    return html.escape("" if s is None else str(s), quote=True)
+
+
+def date_label(d: dt.date) -> str:
+    return f"{d:%B} {d.day}, {d.year}"
+
+
+def sent_label(t: dt.datetime) -> str:
+    return date_label(t.astimezone(EASTERN).date())
+
+
+def page(title: str, body: str, *, depth: int, description: str = "", feed: tuple[str, str] | None = None) -> str:
+    root = "../" * depth
+    feed_title, feed_href = feed or (f"{TITLE}: all hosted topics", f"{root}feed.xml")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(description or 'Weekly and daily emails built from public federal data. Pick your topics.')}">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="{root}style.css">
+<link rel="alternate" type="application/rss+xml" title="{e(feed_title)}" href="{e(feed_href)}">
+</head>
+<body>
+<header class="site"><a class="brand" href="{root or './'}">{e(TITLE)}</a>
+<nav><a href="{root or './'}#topics">Topics</a> <a href="{root or './'}#subscribe">Subscribe</a> <a href="{root}feed.xml">RSS</a></nav>
+</header>
+<main>
+{body}
+</main>
+<footer class="site"><p>Each topic is built from public federal data by its own pipeline; see that topic's page or
+site for how. <a href="{REPO_URL}">Source for this site (GitHub)</a> · <a href="{root}feed.xml">RSS: all topics
+hosted here</a></p></footer>
+</body>
+</html>
+"""
+
+
+def topic_href(t: Topic, root: str) -> str:
+    return f"{root}{t.slug}/" if t.hosted else t.site
+
+
+def multi_signup_form(root: str) -> str:
+    boxes = "\n".join(
+        f'<li><label><input type="checkbox" name="tag" value="{e(t.tag)}"> {e(t.tag)}</label></li>' for t in TOPICS)
+    return f"""<form class="signup topics" id="subscribe" action="{SUBSCRIBE_FORM_URL}" method="post">
+<fieldset><legend>Pick your topics</legend>
+<ul class="boxes">
+{boxes}
+</ul></fieldset>
+<label for="bd-email">Email address</label>
+<input type="email" name="email" id="bd-email" required autocomplete="email" placeholder="you@example.com">
+<input type="hidden" name="embed" value="1">
+<button type="submit">Subscribe</button>
+<p class="note" id="pick-one" role="alert" hidden>Pick at least one topic: you only get the topics you pick.</p>
+</form>
+<script src="{root}signup.js"></script>"""
+
+
+def single_signup_form(t: Topic) -> str:
+    return (f'<form class="signup" id="subscribe-topic" action="{SUBSCRIBE_FORM_URL}" method="post">'
+            f'<label for="bd-email">Get {e(t.tag)} by email</label> '
+            '<input type="email" name="email" id="bd-email" required autocomplete="email" placeholder="you@example.com"> '
+            '<input type="hidden" name="embed" value="1">'
+            f'<input type="hidden" name="tag" value="{e(t.tag)}">'
+            '<button type="submit">Subscribe</button></form>')
+
+
+def card(t: Topic, posts: list[Post]) -> str:
+    links = []
+    if t.hosted:
+        links.append(f'<a href="{t.slug}/">Archive</a>')
+        links.append(f'<a href="{t.slug}/feed.xml">RSS</a>')
+        status = (f'<p class="meta">Latest: <a href="{posts[0].path}">{e(posts[0].subject)}</a></p>' if posts
+                  else '<p class="meta">First edition coming.</p>')
+    else:
+        links.append(f'<a href="{e(t.site)}">{"Site" if "abigailhaddad.com" in t.site else "Data"}</a>')
+        if t.feed:
+            links.append(f'<a href="{e(t.feed)}">RSS</a>')
+        links += [f'<a href="{e(u)}">{e(x)}</a>' for x, u in t.extra]
+        status = ""
+    return (f'<li class="card"><h3><a href="{e(topic_href(t, ""))}">{e(t.tag)}</a></h3>\n'
+            f'<p>{e(t.description)}</p>\n{status}\n<p class="links">{" · ".join(links)}</p></li>')
+
+
+def home_page(by_topic: dict[str, list[Post]]) -> str:
+    cards = "\n".join(card(t, by_topic.get(t.slug, [])) for t in TOPICS)
+    body = f"""<h1>{e(TITLE)}</h1>
+<p>One email list, {len(TOPICS)} topics, each built from public federal data: contracts, solicitations, workforce
+data, regulations.gov comments, job postings and legislation. Pick the topics you want and you get only those.
+You can change your topics or unsubscribe from a link in any email.</p>
+{multi_signup_form("")}
+<h2 id="topics">Topics</h2>
+<p class="note">Some topics have their own site; the rest are archived here. Every topic has an RSS feed except OPM
+data releases. <a href="feed.xml">One feed for all topics hosted here.</a></p>
+<ul class="cards">
+{cards}
+</ul>"""
+    return page(TITLE, body, depth=0)
+
+
+def topic_page(t: Topic, posts: list[Post]) -> str:
+    if posts:
+        items = "\n".join(
+            f'<li><a href="{p.week.isoformat()}/">{e(p.subject)}</a>'
+            f'<span class="date">Sent {sent_label(p.sent_at)}</span></li>' for p in posts)
+        lst = f'<ol class="weeks" reversed>\n{items}\n</ol>'
+    else:
+        lst = '<p class="empty">First edition coming.</p>'
+    body = f"""<h1>{e(t.tag)}</h1>
+<p>{e(t.description)}</p>
+<p class="meta"><a href="feed.xml">RSS feed for {e(t.tag)}</a> · <a href="../">All topics</a></p>
+{single_signup_form(t)}
+<h2>Editions</h2>
+{lst}"""
+    return page(f"{t.tag} · {TITLE}", body, depth=1, description=t.description,
+                feed=(f"{TITLE}: {t.tag}", "feed.xml"))
+
+
+def edition_page(p: Post, newer: Post | None, older: Post | None) -> str:
+    t = p.topic
+    nav = []
+    if older:
+        nav.append(f'<a href="../{older.week.isoformat()}/">← Previous edition</a>')
+    nav.append(f'<a href="../">All {e(t.tag)} editions</a>')
+    if newer:
+        nav.append(f'<a href="../{newer.week.isoformat()}/">Next edition →</a>')
+    body = f"""<p class="dateline"><a href="../">{e(t.tag)}</a> · Sent {sent_label(p.sent_at)}</p>
+<h1>{e(p.subject)}</h1>
+<article class="edition">
+{render_markdown(p.body, SITE_URL + "/" + p.path)}
+</article>
+<p class="pager">{" · ".join(nav)}</p>
+{single_signup_form(t)}"""
+    return page(f"{p.subject} · {TITLE}", body, depth=2, description=t.description,
+                feed=(f"{TITLE}: {t.tag}", "../feed.xml"))
+
+
+# ---------- RSS ----------
+
+def x(s) -> str:
+    """Escape for XML text and attributes (also strips characters XML 1.0 forbids)."""
+    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]", "", "" if s is None else str(s))
+    return html.escape(s, quote=True)
+
+
+def rss(title: str, link: str, description: str, self_url: str, posts: list[Post]) -> str:
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">', "<channel>",
+           f"<title>{x(title)}</title>", f"<link>{x(link)}</link>", f"<description>{x(description)}</description>",
+           "<language>en-us</language>", f'<atom:link href="{x(self_url)}" rel="self" type="application/rss+xml"/>']
+    if posts:
+        out.append(f"<lastBuildDate>{email.utils.format_datetime(max(p.sent_at for p in posts))}</lastBuildDate>")
+    for p in posts:
+        url = f"{SITE_URL}/{p.path}"
+        out += ["<item>", f"<title>{x(p.subject)}</title>", f"<link>{x(url)}</link>",
+                f'<guid isPermaLink="true">{x(url)}</guid>',
+                f"<pubDate>{email.utils.format_datetime(p.sent_at)}</pubDate>",
+                f"<category>{x(p.topic.tag)}</category>",
+                f"<description>{x(render_markdown(p.body, url))}</description>", "</item>"]
+    return "\n".join(out + ["</channel>", "</rss>"]) + "\n"
+
+
+# ---------- static files ----------
+
+SIGNUP_JS = """// Buttondown subscribes people with no topic when no box is ticked, and they would get nothing.
+(function () {
+  var f = document.getElementById("subscribe");
+  if (!f) return;
+  f.addEventListener("submit", function (ev) {
+    if (!f.querySelector('input[name="tag"]:checked')) {
+      ev.preventDefault();
+      document.getElementById("pick-one").hidden = false;
+    }
+  });
+})();
+"""
+
+HEADERS = """/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; img-src 'self' https:; script-src 'self'; style-src 'self'; form-action https://buttondown.com; base-uri 'none'; frame-ancestors 'none'
+/*.xml
+  Content-Type: application/rss+xml; charset=utf-8
+"""
+
+CSS = """:root{--bg:#fbfbf8;--fg:#1d1d1f;--muted:#5f6368;--line:#e2e1da;--accent:#0f6b5c;--quote:#f1f1ec}
+@media (prefers-color-scheme: dark){:root{--bg:#141414;--fg:#e8e6e1;--muted:#a3a19c;--line:#2e2d2a;--accent:#5fc7b0;--quote:#1f1e1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+header.site,main,footer.site{max-width:46rem;margin:0 auto;padding:0 16px}
+header.site{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:baseline;justify-content:space-between;padding-top:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:1.2rem;text-decoration:none;color:var(--fg)}
+nav a{margin-right:1rem;color:var(--muted)}
+a{color:var(--accent);overflow-wrap:anywhere}
+h1{font-size:1.6rem;line-height:1.25;margin:1.5rem 0 .75rem}
+h2{font-size:1.2rem;line-height:1.3;margin:2rem 0 .5rem}
+h3{font-size:1.05rem;margin:0 0 .25rem}
+.meta,.dateline,.note,.date,.empty{color:var(--muted)}
+.meta,.note{font-size:.95rem}
+.dateline{margin:1.5rem 0 0;font-size:.95rem}
+blockquote{margin:.75rem 0;padding:.5rem 1rem;background:var(--quote);border-left:3px solid var(--accent)}
+form.signup{margin:1.25rem 0;padding:.75rem 1rem;border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+form.signup label[for]{flex-basis:100%;font-weight:600}
+form.signup input[type=email]{flex:1;min-width:12rem;padding:.4rem .5rem;font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+form.signup button{padding:.4rem .9rem;font:inherit;border:0;background:var(--accent);color:var(--bg);cursor:pointer}
+form.topics fieldset{border:0;margin:0;padding:0;flex-basis:100%}
+form.topics legend{font-weight:600;padding:0}
+ul.boxes{list-style:none;margin:.25rem 0 0;padding:0;columns:2 14rem;column-gap:1.5rem}
+ul.boxes li{margin:.15rem 0;break-inside:avoid}
+ul.boxes label{font-weight:400}
+.note[hidden]{display:none}
+ul.cards{list-style:none;padding:0;margin:0}
+li.card{border-top:1px solid var(--line);padding:1rem 0}
+li.card p{margin:.3rem 0}
+.links a{white-space:nowrap}
+.weeks{padding-left:1.3rem}
+.weeks li{margin:.6rem 0}
+.date{display:block;font-size:.9rem}
+.edition{overflow-wrap:anywhere}
+.edition li{margin:.3rem 0}
+.pager{margin:2rem 0}
+footer.site{margin-top:3rem;padding-top:1rem;padding-bottom:2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+"""
+
+
+def not_found_page() -> str:
+    # Root-absolute links: Pages serves this file for any missing path, at any depth.
+    body = '<h1>Not found</h1><p><a href="/">Federal Data Stories: all topics</a></p>'
+    return page(f"Not found · {TITLE}", body, depth=0).replace('href="style.css"', 'href="/style.css"') \
+        .replace('href="./', 'href="/').replace('href="feed.xml"', 'href="/feed.xml"') \
+        .replace('src="signup.js"', 'src="/signup.js"')
+
+
+# ---------- build ----------
+
+def build(posts: list[Post], out: Path) -> list[str]:
+    out = Path(out)
+    if out.name != "dist":
+        raise SystemExit(f"refusing to wipe {out}: the output directory must be named dist")
+    if out.exists():
+        shutil.rmtree(out)
+    by_topic: dict[str, list[Post]] = {s: [] for s in HOSTED}
+    for p in newest_first(posts):
+        by_topic[p.topic.slug].append(p)
+    files = {"index.html": home_page(by_topic), "style.css": CSS, "signup.js": SIGNUP_JS, "_headers": HEADERS,
+             "404.html": not_found_page(),
+             "feed.xml": rss(f"{TITLE}: all hosted topics", SITE_URL + "/",
+                             "Every edition of the Federal Data Stories topics archived on this site.",
+                             SITE_URL + "/feed.xml", newest_first(posts)[:ALL_FEED_ITEMS])}
+    for slug, t in HOSTED.items():
+        ps = by_topic[slug]
+        files[f"{slug}/index.html"] = topic_page(t, ps)
+        files[f"{slug}/feed.xml"] = rss(f"{TITLE}: {t.tag}", f"{SITE_URL}/{slug}/", t.description,
+                                        f"{SITE_URL}/{slug}/feed.xml", ps[:FEED_ITEMS])
+        for i, p in enumerate(ps):
+            files[f"{p.path}index.html"] = edition_page(p, ps[i - 1] if i > 0 else None,
+                                                        ps[i + 1] if i + 1 < len(ps) else None)
+    for rel, text in files.items():
+        if rel != rel.lower():
+            raise SystemExit(f"path has uppercase letters (Cloudflare Pages is case-sensitive): {rel}")
+        f = out / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8")
+    return sorted(files)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--posts", type=Path, action="append", default=[],
+                    help="a posts/ folder holding <slug>/<YYYY-MM-DD>.md (repeatable)")
+    ap.add_argument("--out", type=Path, default=Path("dist"))
+    a = ap.parse_args(argv)
+    posts, notes = load_posts(a.posts)
+    for n in notes:
+        print(n)
+    files = build(posts, a.out)
+    counts = {s: sum(1 for p in posts if p.topic.slug == s) for s in HOSTED}
+    print(f"{len(posts)} editions ({', '.join(f'{s} {n}' for s, n in counts.items())}); {len(files)} files in {a.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
