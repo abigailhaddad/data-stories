@@ -103,6 +103,9 @@ jobs:
         with:
           repository: abigailhaddad/boards-weekly
           path: sources/boards-weekly
+          sparse-checkout: |
+            posts
+            methods
       - name: Check out SF-133 email posts
         uses: actions/checkout@v4
         with:
