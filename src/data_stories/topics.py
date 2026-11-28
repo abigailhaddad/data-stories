@@ -140,6 +140,10 @@ TOPICS: tuple[Topic, ...] = (
           "Weekly, when something happens: bills, hearings and floor remarks in Congress that might touch AI safety, "
           "from AI and chips to cybersecurity, biosecurity and deepfakes, each with a quote.",
           slug="congress-ai", repo=CONGRESS_AI),
+    Topic("Federal hiring in Congress",
+          "Weekly, when something happens: bills, hearings and floor remarks in Congress that change how the federal "
+          "government hires, from hiring authorities and Schedule F to probation, RIFs, pay and USAJOBS, each with a quote.",
+          slug="congress-hiring", repo=CONGRESS_AI),
 )
 
 HOSTED = {t.slug: t for t in TOPICS if t.hosted}

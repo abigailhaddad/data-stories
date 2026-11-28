@@ -19,7 +19,7 @@ TAGS = [
     "Schedule Policy/Career jobs", "Weird jobs", "Blink-and-you-missed-it jobs", "Still Not Plain Language Job Titles", "Worst-edited job postings",
     "Jones Act", "Paperwork Reduction Act", "EEOC decisions", "Federal union contracts",
     "OIRA meetings", "USAspending awards", "DoD contract announcements", "Board decisions this week", "Federal budget execution (SF-133)",
-    "AI safety in the Federal Register", "AI safety in Congress",
+    "AI safety in the Federal Register", "AI safety in Congress", "Federal hiring in Congress",
 ]
 
 
@@ -48,7 +48,7 @@ def feed_ok(path: Path):
 
 def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
-    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "sf133", "fr-ai", "congress-ai"])
+    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "sf133", "fr-ai", "congress-ai", "congress-hiring"])
     assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly", "usaspending": "monthly", "sf133": "monthly"}
     for t in TOPICS:
         assert t.hosted != bool(t.site), t.tag
