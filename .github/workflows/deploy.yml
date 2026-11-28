@@ -57,6 +57,14 @@ jobs:
           sparse-checkout: |
             posts
             methods
+      - name: Check out Baffling RFP of the Week posts
+        uses: actions/checkout@v4
+        with:
+          repository: abigailhaddad/baffling-rfps
+          path: sources/baffling-rfps
+          sparse-checkout: |
+            posts
+            methods
       - name: Check out EEOC decisions posts (eeoc-digest is private; read-only deploy key)
         uses: actions/checkout@v4
         with:
@@ -84,11 +92,13 @@ jobs:
           --posts sources/usajobs-weekly/posts
           --posts sources/tracker-weekly/posts
           --posts sources/opm_ehri_data-1/posts
+          --posts sources/baffling-rfps/posts
           --posts sources/eeoc-digest/posts
           --posts sources/opm-cba-archive/posts
           --methods sources/usajobs-weekly/methods
           --methods sources/tracker-weekly/methods
           --methods sources/opm_ehri_data-1/methods
+          --methods sources/baffling-rfps/methods
           --methods sources/eeoc-digest/methods
           --methods sources/opm-cba-archive/methods
           --out dist

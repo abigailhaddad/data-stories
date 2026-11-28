@@ -36,6 +36,7 @@ TRACKER = "abigailhaddad/tracker-weekly"
 OPM = "abigailhaddad/opm_ehri_data-1"
 EEOC = "abigailhaddad/eeoc-digest"   # private: the deploy workflow reads it with a read-only deploy key
 CBA = "abigailhaddad/opm-cba-archive"
+BAFFLING = "abigailhaddad/baffling-rfps"
 
 TOPICS: tuple[Topic, ...] = (
     Topic("J&A digest",
@@ -44,6 +45,11 @@ TOPICS: tuple[Topic, ...] = (
     Topic("RFP Watch",
           "Weekly: federal services and construction solicitations and sources-sought notices, with a few picked out.",
           site="https://rfp-watch.abigailhaddad.com/", feed="https://rfp-watch.abigailhaddad.com/feed.xml"),
+    Topic("Baffling RFP of the Week",
+          "Weekly: the most baffling new federal contracting posting on SAM.gov, picked by Claude, with every quote "
+          "checked against the documents.",
+          slug="baffling", repo=BAFFLING,
+          extra=(("Every posting flagged each week", "https://baffling-rfps.pages.dev/past.html"),)),
     Topic("OPM data releases",
           "Monthly, when OPM releases it: new federal workforce data on hires, departures and headcount, with the "
           "biggest changes by agency.",
