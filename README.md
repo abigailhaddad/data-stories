@@ -18,6 +18,7 @@ Three public pipeline repos commit every edition they actually send:
 | [tracker-weekly](https://github.com/abigailhaddad/tracker-weekly) | `jones-act`, `pra` |
 | [opm_ehri_data-1](https://github.com/abigailhaddad/opm_ehri_data-1) (fork of Impact-Map/opm_ehri_data) | `opm` (monthly) |
 | eeoc-digest (private; the deploy workflow checks out only `posts/` and `methods/` with a read-only deploy key, secret `EEOC_DIGEST_DEPLOY_KEY`) | `eeoc` |
+| [opm-cba-archive](https://github.com/abigailhaddad/opm-cba-archive) | `cba` |
 
 ### The contract
 

@@ -35,6 +35,7 @@ USAJOBS = "abigailhaddad/usajobs-weekly"
 TRACKER = "abigailhaddad/tracker-weekly"
 OPM = "abigailhaddad/opm_ehri_data-1"
 EEOC = "abigailhaddad/eeoc-digest"   # private: the deploy workflow reads it with a read-only deploy key
+CBA = "abigailhaddad/opm-cba-archive"
 
 TOPICS: tuple[Topic, ...] = (
     Topic("J&A digest",
@@ -90,6 +91,12 @@ TOPICS: tuple[Topic, ...] = (
           "or changed the result, each with a quote from the decision.",
           slug="eeoc", repo=EEOC,
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/eeoc-appellate-decisions"),)),
+    Topic("Federal union contracts",
+          "Weekly, when something changes: federal union contracts added to or removed from OPM's database, changed "
+          "expiration dates and other fields, and changes to this archive's termination flags.",
+          slug="cba", repo=CBA,
+          extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/opm-cba-agreements"),
+                 ("Archive", "https://github.com/abigailhaddad/opm-cba-archive"),)),
 )
 
 HOSTED = {t.slug: t for t in TOPICS if t.hosted}
