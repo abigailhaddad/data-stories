@@ -240,7 +240,7 @@ def page(title: str, body: str, *, depth: int, description: str = "", feed: tupl
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
-<meta name="description" content="{e(description or 'Weekly and daily emails built from public federal data. Pick your topics.')}">
+<meta name="description" content="{e(description or 'Emails built from public federal data. Pick your topics.')}">
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="{root}style.css">
 <link rel="alternate" type="application/rss+xml" title="{e(feed_title)}" href="{e(feed_href)}">
@@ -252,9 +252,8 @@ def page(title: str, body: str, *, depth: int, description: str = "", feed: tupl
 <main>
 {body}
 </main>
-<footer class="site"><p>Each topic is built from public federal data by its own pipeline; see that topic's page or
-site for how. <a href="{REPO_URL}">Source for this site (GitHub)</a> · <a href="{root}feed.xml">RSS: all topics
-hosted here</a></p></footer>
+<footer class="site"><p>Each topic's page says how it's made. <a href="{REPO_URL}">Code for this site</a> ·
+<a href="{root}feed.xml">RSS</a></p></footer>
 </body>
 </html>
 """
@@ -276,7 +275,7 @@ def multi_signup_form(root: str) -> str:
 <input type="email" name="email" id="bd-email" required autocomplete="email" placeholder="you@example.com">
 <input type="hidden" name="embed" value="1">
 <button type="submit">Subscribe</button>
-<p class="note" id="pick-one" role="alert" hidden>Pick at least one topic: you only get the topics you pick.</p>
+<p class="note" id="pick-one" role="alert" hidden>Pick at least one topic.</p>
 </form>
 <script src="{root}signup.js"></script>"""
 
@@ -297,7 +296,7 @@ def card(t: Topic, posts: list[Post]) -> str:
         links.append(f'<a href="{t.slug}/feed.xml">RSS</a>')
         links += [f'<a href="{e(u)}">{e(x)}</a>' for x, u in t.extra]
         status = (f'<p class="meta">Latest: <a href="{posts[0].path}">{e(posts[0].subject)}</a></p>' if posts
-                  else '<p class="meta">First edition coming.</p>')
+                  else '<p class="meta">No editions yet.</p>')
     else:
         links.append(f'<a href="{e(t.site)}">{"Site" if "abigailhaddad.com" in t.site else "Data"}</a>')
         if t.feed:
@@ -311,13 +310,12 @@ def card(t: Topic, posts: list[Post]) -> str:
 def home_page(by_topic: dict[str, list[Post]]) -> str:
     cards = "\n".join(card(t, by_topic.get(t.slug, [])) for t in TOPICS)
     body = f"""<h1>{e(TITLE)}</h1>
-<p>One email list, {len(TOPICS)} topics, each built from public federal data: contracts, solicitations, workforce
-data, regulations.gov comments, job postings and legislation. Pick the topics you want and you get only those.
-You can change your topics or unsubscribe from a link in any email.</p>
+<p>Emails built from public federal data. Check the topics you want and you'll get only those. Every email
+has a link to change your topics or unsubscribe.</p>
 {multi_signup_form("")}
 <h2 id="topics">Topics</h2>
-<p class="note">Some topics have their own site; the rest are archived here. Every topic has an RSS feed.
-<a href="feed.xml">One feed for all topics hosted here.</a></p>
+<p class="note">Some topics have their own sites. The rest are archived here, with
+<a href="feed.xml">one RSS feed</a> for all of them.</p>
 <ul class="cards">
 {cards}
 </ul>"""
@@ -344,7 +342,7 @@ def topic_page(t: Topic, posts: list[Post], method: str = "") -> str:
             f'<span class="date">{edition_label(p)}</span></li>' for p in posts)
         lst = f'<ol class="weeks" reversed>\n{items}\n</ol>'
     else:
-        lst = '<p class="empty">First edition coming.</p>'
+        lst = '<p class="empty">No editions yet.</p>'
     body = f"""<h1>{e(t.tag)}</h1>
 <p>{e(t.description)}</p>
 <p class="meta"><a href="feed.xml">RSS feed for {e(t.tag)}</a>{"".join(f' · <a href="{e(u)}">{e(x)}</a>' for x, u in t.extra)} · <a href="../">All topics</a></p>

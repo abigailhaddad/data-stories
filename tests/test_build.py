@@ -59,13 +59,13 @@ def test_empty_site(tmp_path):
     out = site(tmp_path)
     for slug in HOSTED:
         page = (out / slug / "index.html").read_text()
-        assert "First edition coming." in page
+        assert "No editions yet." in page
         d = feed_ok(out / slug / "feed.xml")
         assert d.entries == [] and d.feed.title == f"Federal Data Stories: {HOSTED[slug].tag}"
         assert d.feed.link == f"https://data-stories.abigailhaddad.com/{slug}/"
     assert feed_ok(out / "feed.xml").entries == []
     home = (out / "index.html").read_text()
-    assert home.count("First edition coming.") == len(HOSTED)
+    assert home.count("No editions yet.") == len(HOSTED)
     assert check_site.check_internal(out) == []
     assert sorted(p.name for p in out.rglob("*") if p.is_file() and p.parent != out and p.name == "index.html") \
         == ["index.html"] * len(HOSTED)  # topic pages only, no edition pages
@@ -123,7 +123,7 @@ def test_editions_newest_first_across_folders(tmp_path):
     # prev/next on an edition page
     mid = (out / "weird/2026-11-16/index.html").read_text()
     assert 'href="../2026-11-09/">← Previous' in mid and 'href="../2026-11-23/">Next' in mid
-    assert "First edition coming." in (out / "spc/index.html").read_text()
+    assert "No editions yet." in (out / "spc/index.html").read_text()
     assert check_site.check_internal(out) == []
 
 
