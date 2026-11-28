@@ -37,6 +37,7 @@ OPM = "abigailhaddad/opm_ehri_data-1"
 EEOC = "abigailhaddad/eeoc-digest"   # private: the deploy workflow reads it with a read-only deploy key
 CBA = "abigailhaddad/opm-cba-archive"
 BAFFLING = "abigailhaddad/baffling-rfps"
+OIRA = "abigailhaddad/oira-meetings"
 
 TOPICS: tuple[Topic, ...] = (
     Topic("J&A digest",
@@ -103,6 +104,11 @@ TOPICS: tuple[Topic, ...] = (
           slug="cba", repo=CBA,
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/opm-cba-agreements"),
                  ("Archive", "https://github.com/abigailhaddad/opm-cba-archive"),)),
+    Topic("OIRA meetings",
+          "Weekly: EO 12866 meetings newly posted on reginfo.gov, who met with OIRA about which rules, and their "
+          "handouts.",
+          slug="oira", repo=OIRA,
+          extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/oira-eo12866-meetings"),)),
 )
 
 HOSTED = {t.slug: t for t in TOPICS if t.hosted}

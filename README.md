@@ -20,6 +20,7 @@ Three public pipeline repos commit every edition they actually send:
 | [baffling-rfps](https://github.com/abigailhaddad/baffling-rfps) | `baffling` |
 | eeoc-digest (private; the deploy workflow checks out only `posts/` and `methods/` with a read-only deploy key, secret `EEOC_DIGEST_DEPLOY_KEY`) | `eeoc` |
 | [opm-cba-archive](https://github.com/abigailhaddad/opm-cba-archive) | `cba` |
+| [oira-meetings](https://github.com/abigailhaddad/oira-meetings) | `oira` |
 
 ### The contract
 
