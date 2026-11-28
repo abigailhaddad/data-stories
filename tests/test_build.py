@@ -46,7 +46,8 @@ def feed_ok(path: Path):
 
 def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
-    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra"])
+    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm"])
+    assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly"}
     for t in TOPICS:
         assert t.hosted != bool(t.site), t.tag
         assert t.description
@@ -90,7 +91,7 @@ def test_home_links_existing_sites_and_feeds(tmp_path):
               "https://rfp-watch.abigailhaddad.com/", "https://rfp-watch.abigailhaddad.com/feed.xml",
               "https://reg-comments-weekly.abigailhaddad.com/", "https://reg-comments-weekly.abigailhaddad.com/feed.xml",
               "https://ota-watch.abigailhaddad.com/", "https://ota-watch.abigailhaddad.com/feed.xml",
-              "https://huggingface.co/datasets/impactproject/opm-ehri-data"):
+              "https://huggingface.co/datasets/impactproject/opm-ehri-data", "opm/", "opm/feed.xml"):
         assert f'href="{u}"' in home, u
     for slug in HOSTED:
         assert f'href="{slug}/"' in home and f'href="{slug}/feed.xml"' in home
@@ -212,3 +213,24 @@ def test_topic_page_has_how_section_and_missing_methods_stop_the_build(tmp_path)
     (m / "pra.md").unlink()
     with pytest.raises(SystemExit):
         b.load_methods([m])
+
+
+def test_monthly_topic_week_is_the_first_of_the_month(tmp_path):
+    """OPM data releases is monthly: week is the first of the release month, not a Monday."""
+    root = tmp_path / "posts"
+    write(root, "opm", "2026-09-01", "OPM data for September 2026", "body", "2026-11-05T17:00:00Z")   # a Tuesday
+    write(root, "opm", "2026-08-01", "OPM data for August 2026", "body", "2026-10-08T17:00:00Z")      # a Saturday
+    out = site(tmp_path, root)
+    assert [e.title for e in feed_ok(out / "opm/feed.xml").entries] == ["OPM data for September 2026",
+                                                                       "OPM data for August 2026"]
+    page = (out / "opm/index.html").read_text()
+    assert 'href="https://huggingface.co/datasets/impactproject/opm-ehri-data"' in page
+    assert check_site.check_internal(out) == []
+    bad = tmp_path / "bad"
+    write(bad, "opm", "2026-09-07", "s", "b", "2026-11-05T17:00:00Z")    # a Monday, but not the 1st
+    with pytest.raises(SystemExit, match="not the first of a month"):
+        B.load_posts([bad])
+    weekly = tmp_path / "weekly"
+    write(weekly, "spc", "2026-09-01", "s", "b", "2026-11-05T17:00:00Z")  # weekly topics still need a Monday
+    with pytest.raises(SystemExit, match="is not a Monday"):
+        B.load_posts([weekly])
