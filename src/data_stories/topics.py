@@ -40,6 +40,7 @@ BAFFLING = "abigailhaddad/baffling-rfps"   # topic off the hub 2026-11-28: colle
 OIRA = "abigailhaddad/oira-meetings"
 DOD = "abigailhaddad/dod"
 USASPENDING = "abigailhaddad/usaspending"
+BOARDS = "abigailhaddad/boards-weekly"
 
 TOPICS: tuple[Topic, ...] = (
     Topic("J&A digest",
@@ -117,6 +118,10 @@ TOPICS: tuple[Topic, ...] = (
           slug="dod", repo=DOD,
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/dod-daily-contracts"),
                  ("Search every award", "https://dod-daily-contracts.abigailhaddad.com"),)),
+    Topic("Board decisions this week",
+          "Weekly: new decisions from federal boards (MSPB, FLRA, NLRB, CBCA, the Labor Department ARB and the HHS "
+          "Departmental Appeals Board), with links.",
+          slug="boards", repo=BOARDS),
 )
 
 HOSTED = {t.slug: t for t in TOPICS if t.hosted}

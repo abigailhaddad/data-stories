@@ -21,6 +21,7 @@ Three public pipeline repos commit every edition they actually send:
 | [opm-cba-archive](https://github.com/abigailhaddad/opm-cba-archive) | `cba` |
 | [oira-meetings](https://github.com/abigailhaddad/oira-meetings) | `oira` |
 | [dod](https://github.com/abigailhaddad/dod) | `dod` |
+| [boards-weekly](https://github.com/abigailhaddad/boards-weekly) | `boards` |
 
 ### The contract
 
