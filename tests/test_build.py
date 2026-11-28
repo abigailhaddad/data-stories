@@ -17,7 +17,7 @@ import check_site  # noqa: E402
 TAGS = [
     "J&A digest", "RFP Watch", "OPM data releases", "Regulations.gov weekly", "OTA Watch", "Senior tech jobs",
     "Schedule Policy/Career jobs", "Weird jobs", "Blink-and-you-missed-it jobs", "Still Not Plain Language Job Titles", "Worst-edited job postings",
-    "Jones Act", "Paperwork Reduction Act", "EEOC decisions",
+    "Jones Act", "Paperwork Reduction Act", "EEOC decisions", "Federal union contracts",
 ]
 
 
@@ -46,7 +46,7 @@ def feed_ok(path: Path):
 
 def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
-    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc"])
+    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba"])
     assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly"}
     for t in TOPICS:
         assert t.hosted != bool(t.site), t.tag
