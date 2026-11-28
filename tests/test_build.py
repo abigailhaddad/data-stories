@@ -238,18 +238,20 @@ def test_monthly_topic_week_is_the_first_of_the_month(tmp_path):
         B.load_posts([weekly])
 
 
-def test_example_edition_is_labelled_not_sent(tmp_path):
+def test_unsent_edition_shows_its_week_not_sent(tmp_path):
     posts = tmp_path / "posts"
     p = write(posts, "fr-ai", "2026-11-16", "AI safety in the Federal Register: week of Nov 16",
-              "*Example edition: built from the week of Nov 16–22 before the first email went out.*\n\nBody.",
+              "Body.",
               "2026-11-28T15:00:00Z")
     p.write_text(p.read_text().replace("sent_at: 2026-11-28T15:00:00Z\n", "sent_at: 2026-11-28T15:00:00Z\nexample: true\n"))
     write(posts, "weird", "2026-11-16", "W 16", "b", "2026-11-23T15:00:00Z")
     out = site(tmp_path, posts)
     topic = (out / "fr-ai/index.html").read_text()
     edition = (out / "fr-ai/2026-11-16/index.html").read_text()
-    assert '<span class="date">Example edition</span>' in topic and "Sent November 28" not in topic
-    assert "· Example edition</p>" in edition and "Sent November 28" not in edition
+    assert '<span class="date">Week of Nov 16–22</span>' in topic
+    assert "· Week of Nov 16–22</p>" in edition
+    for page in (topic, edition):
+        assert "Example edition" not in page and "Sent November 28" not in page
     assert "Sent November 23, 2026" in (out / "weird/index.html").read_text()   # other topics unchanged
 
 

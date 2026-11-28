@@ -146,8 +146,15 @@ def read_post(path: Path) -> Post:
 
 
 def edition_label(p: Post) -> str:
-    """'Sent November 23, 2026', or 'Example edition' for an example that was never emailed."""
-    return "Example edition" if p.example else f"Sent {sent_label(p.sent_at)}"
+    """'Sent November 23, 2026'; for a post never emailed (front matter example: true) the week it covers,
+    'Week of Nov 16–22', or for a monthly topic the month, 'November 2026'."""
+    if not p.example:
+        return f"Sent {sent_label(p.sent_at)}"
+    if p.topic.cadence == "monthly":
+        return f"{p.week:%B %Y}"
+    end = p.week + dt.timedelta(days=6)
+    span = f"{p.week:%b} {p.week.day}–{end.day}" if end.month == p.week.month else f"{p.week:%b} {p.week.day}–{end:%b} {end.day}"
+    return f"Week of {span}"
 
 
 def load_posts(folders: list[Path]) -> tuple[list[Post], list[str]]:
