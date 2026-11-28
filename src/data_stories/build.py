@@ -58,6 +58,7 @@ class Post:
     sent_at: dt.datetime
     body: str
     source: str
+    example: bool = False   # front matter `example: true`: an example edition, never emailed
 
     @property
     def path(self) -> str:
@@ -137,7 +138,16 @@ def read_post(path: Path) -> Post:
         raise PostError("subject starts with [Example]: examples are never published")
     if not body.strip():
         raise PostError("body is empty")
-    return Post(topic, week, subject, parse_sent_at(meta["sent_at"]), body.strip("\n") + "\n", str(path))
+    ex = meta.get("example", "false").strip().lower()
+    if ex not in ("true", "false"):
+        raise PostError(f"example must be true or false: {meta['example']!r}")
+    return Post(topic, week, subject, parse_sent_at(meta["sent_at"]), body.strip("\n") + "\n", str(path),
+                example=ex == "true")
+
+
+def edition_label(p: Post) -> str:
+    """'Sent November 23, 2026', or 'Example edition' for an example that was never emailed."""
+    return "Example edition" if p.example else f"Sent {sent_label(p.sent_at)}"
 
 
 def load_posts(folders: list[Path]) -> tuple[list[Post], list[str]]:
@@ -324,7 +334,7 @@ def topic_page(t: Topic, posts: list[Post], method: str = "") -> str:
     if posts:
         items = "\n".join(
             f'<li><a href="{p.week.isoformat()}/">{e(p.subject)}</a>'
-            f'<span class="date">Sent {sent_label(p.sent_at)}</span></li>' for p in posts)
+            f'<span class="date">{edition_label(p)}</span></li>' for p in posts)
         lst = f'<ol class="weeks" reversed>\n{items}\n</ol>'
     else:
         lst = '<p class="empty">First edition coming.</p>'
@@ -348,7 +358,7 @@ def edition_page(p: Post, newer: Post | None, older: Post | None) -> str:
     nav.append(f'<a href="../">All {e(t.tag)} editions</a>')
     if newer:
         nav.append(f'<a href="../{newer.week.isoformat()}/">Next edition →</a>')
-    body = f"""<p class="dateline"><a href="../">{e(t.tag)}</a> · Sent {sent_label(p.sent_at)}</p>
+    body = f"""<p class="dateline"><a href="../">{e(t.tag)}</a> · {edition_label(p)}</p>
 <h1>{e(p.subject)}</h1>
 <article class="edition">
 {render_markdown(p.body, SITE_URL + "/" + p.path)}

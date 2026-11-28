@@ -132,8 +132,9 @@ TOPICS: tuple[Topic, ...] = (
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/sf133-budget-execution"),
                  ("Browse accounts", "https://sf133-budget-execution.abigailhaddad.com"),)),
     Topic("AI safety in the Federal Register",
-          "Weekly: Federal Register rules, proposals and notices that touch AI safety, read broadly (cyber incident "
-          "reporting, chip export controls, biosecurity, standards, data centers), each with a quote saying why.",
+          "Weekly: Federal Register rules, proposals and notices on AI, chip export controls and the CHIPS Act, AI data "
+          "centers, critical-infrastructure cybersecurity, AI-enabled bio risk and autonomy, each with a sentence on "
+          "what it does.",
           slug="fr-ai", repo=FR,
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/federal-register"),)),
     Topic("AI safety in Congress",
