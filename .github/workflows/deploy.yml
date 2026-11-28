@@ -103,6 +103,11 @@ jobs:
         with:
           repository: abigailhaddad/boards-weekly
           path: sources/boards-weekly
+      - name: Check out SF-133 email posts
+        uses: actions/checkout@v4
+        with:
+          repository: abigailhaddad/sf133-budget-execution
+          path: sources/sf133-budget-execution
           sparse-checkout: |
             posts
             methods
@@ -122,6 +127,7 @@ jobs:
           --posts sources/dod/posts
           --posts sources/usaspending/posts
           --posts sources/boards-weekly/posts
+          --posts sources/sf133-budget-execution/posts
           --methods sources/usajobs-weekly/methods
           --methods sources/tracker-weekly/methods
           --methods sources/opm_ehri_data-1/methods
@@ -131,6 +137,7 @@ jobs:
           --methods sources/dod/methods
           --methods sources/usaspending/methods
           --methods sources/boards-weekly/methods
+          --methods sources/sf133-budget-execution/methods
           --out dist
       - name: Check links and feeds
         run: uv run python scripts/check_site.py dist

@@ -41,6 +41,7 @@ OIRA = "abigailhaddad/oira-meetings"
 DOD = "abigailhaddad/dod"
 USASPENDING = "abigailhaddad/usaspending"
 BOARDS = "abigailhaddad/boards-weekly"
+SF133 = "abigailhaddad/sf133-budget-execution"
 
 TOPICS: tuple[Topic, ...] = (
     Topic("J&A digest",
@@ -119,9 +120,15 @@ TOPICS: tuple[Topic, ...] = (
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/dod-daily-contracts"),
                  ("Search every award", "https://dod-daily-contracts.abigailhaddad.com"),)),
     Topic("Board decisions this week",
-          "Weekly: new decisions from federal boards (MSPB, FLRA, NLRB, CBCA, the Labor Department ARB and the HHS "
+          "Weekly: new decisions from federal boards (MSPB, NLRB, CBCA, the Labor Department ARB and the HHS "
           "Departmental Appeals Board), with links.",
           slug="boards", repo=BOARDS),
+    Topic("Federal budget execution (SF-133)",
+          "Monthly, when OMB posts a new month: the federal accounts whose spending commitments, payments and unspent "
+          "balances moved most, from the SF-133 budget execution reports.",
+          slug="sf133", repo=SF133, cadence="monthly",
+          extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/sf133-budget-execution"),
+                 ("Browse accounts", "https://sf133-budget-execution.abigailhaddad.com"),)),
 )
 
 HOSTED = {t.slug: t for t in TOPICS if t.hosted}
