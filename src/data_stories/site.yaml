@@ -1,0 +1,220 @@
+# Every word of public text on data-stories.abigailhaddad.com that isn't an email, in one place.
+#
+# topics: one entry per Buttondown tag, in the order the home page lists them.
+#   tag          the Buttondown tag name, exactly (the sign-up form sends it; pipelines put it in post front matter)
+#   description  the blurb on the home and topic pages, in the RSS feeds, and Buttondown's public description
+#                (scripts/sync_buttondown.py pushes it there; edit it here only)
+#   slug + repo  hosted here: editions come from posts/<slug>/ and methods/<slug>.md in that GitHub repo
+#   site, feed   or the topic has its own site (and RSS feed)
+#   cadence      "monthly" when a post's week date is the 1st of the month; default weekly (a Monday)
+#   links        extra links on the topic's card and page
+#
+# copy: the site's own sentences. Markdown links are allowed; {root} is the path back to the site root and
+# {repo} is this site's GitHub repo.
+#
+# Removed topics stay in git history (e.g. Baffling RFP of the Week, off 2026-11-28; its Buttondown tag remains).
+
+copy:
+  meta_description: Emails built from public federal data. Pick your topics.
+  intro: >-
+    Emails built from public federal data. Check the topics you want and you'll get only those. Every email has a
+    link to change your topics or unsubscribe.
+  pick_legend: Pick your topics
+  pick_one: Pick at least one topic.
+  topics_note: "Some topics have their own sites. The rest are archived here, with [one RSS feed]({root}feed.xml) for all of them."
+  no_editions: No editions yet.
+  no_method: Not written yet.
+  footer: "Each topic's page says how it's made. [Code for this site]({repo}) · [RSS]({root}feed.xml)"
+  all_feed_description: Every edition of the Federal Data Stories topics archived on this site.
+
+topics:
+  - tag: J&A digest
+    description: >-
+      The documents agencies post on SAM.gov when they award a contract without full competition, every day.
+    site: https://woah-jas.abigailhaddad.com/
+    feed: https://woah-jas.abigailhaddad.com/feed.xml
+
+  - tag: RFP Watch
+    description: >-
+      Each week's new federal services and construction solicitations and sources-sought notices, with a few
+      picked out.
+    site: https://rfp-watch.abigailhaddad.com/
+    feed: https://rfp-watch.abigailhaddad.com/feed.xml
+
+  - tag: OPM data releases
+    description: >-
+      OPM's monthly workforce data (hires, departures, headcount) and which agencies changed most. Sent when OPM
+      releases it.
+    slug: opm
+    repo: abigailhaddad/opm_ehri_data-1
+    cadence: monthly
+    links:
+      - text: Data
+        url: https://huggingface.co/datasets/impactproject/opm-ehri-data
+      - text: Release log
+        url: https://github.com/Impact-Map/opm_ehri_data/issues?q=is%3Aissue+%22EHRI+Data+Update%22+in%3Atitle
+
+  - tag: Regulations.gov weekly
+    description: >-
+      The regulations.gov dockets getting the most comments this week, plus new dockets, sudden jumps and comment
+      periods about to close.
+    site: https://reg-comments-weekly.abigailhaddad.com/
+    feed: https://reg-comments-weekly.abigailhaddad.com/feed.xml
+
+  - tag: OTA Watch
+    description: >-
+      Other Transaction awards that showed up in FPDS this week, with a few picked out.
+    site: https://ota-watch.abigailhaddad.com/
+    feed: https://ota-watch.abigailhaddad.com/feed.xml
+
+  - tag: Senior tech jobs
+    description: >-
+      Job postings at GS-15 and up, or on senior pay plans, in IT, computer science and engineering, data science
+      and operations research.
+    slug: senior-tech
+    repo: abigailhaddad/usajobs-weekly
+
+  - tag: Schedule Policy/Career jobs
+    description: >-
+      Job postings in Schedule Policy/Career, the at-will category.
+    slug: spc
+    repo: abigailhaddad/usajobs-weekly
+
+  - tag: Weird jobs
+    description: >-
+      Job postings in occupations that had fewer than 10 postings on USAJobs in the past year.
+    slug: weird
+    repo: abigailhaddad/usajobs-weekly
+
+  - tag: Blink-and-you-missed-it jobs
+    description: >-
+      GS-14-and-up job postings that were open a day or less, including ones that closed early.
+    slug: short
+    repo: abigailhaddad/usajobs-weekly
+
+  - tag: Still Not Plain Language Job Titles
+    description: >-
+      The week's least plain-language federal job titles, and what they'd be in plain language.
+    slug: titles
+    repo: abigailhaddad/usajobs-weekly
+
+  - tag: Worst-edited job postings
+    description: >-
+      The job postings with the most copyediting errors, with each error quoted.
+    slug: edits
+    repo: abigailhaddad/usajobs-weekly
+
+  - tag: Jones Act
+    description: >-
+      New Jones Act bills, actions and Congressional Record mentions, from the legislative issue
+      tracker. Sent only in weeks when something happens.
+    slug: jones-act
+    repo: abigailhaddad/tracker-weekly
+
+  - tag: Paperwork Reduction Act
+    description: >-
+      New Paperwork Reduction Act bills, actions and Congressional Record mentions, from the 
+      legislative issue tracker. Sent only in weeks when something happens.
+    slug: pra
+    repo: abigailhaddad/tracker-weekly
+
+  # eeoc-digest is public; the deploy still reads it with its read-only deploy key (EEOC_DIGEST_DEPLOY_KEY).
+  - tag: EEOC decisions
+    description: >-
+      Federal-sector EEOC appeals decisions where the Commission found discrimination or changed the outcome, with
+      a quote from each.
+    slug: eeoc
+    repo: abigailhaddad/eeoc-digest
+    links:
+      - text: Data
+        url: https://huggingface.co/datasets/abigailhaddad/eeoc-appellate-decisions
+
+  - tag: Federal union contracts
+    description: >-
+      Changes to OPM's database of federal union contracts: contracts added or removed, new expiration dates and
+      other edits, and changes to the archive's termination flags.
+    slug: cba
+    repo: abigailhaddad/opm-cba-archive
+    links:
+      - text: Data
+        url: https://huggingface.co/datasets/abigailhaddad/opm-cba-agreements
+      - text: Archive
+        url: https://github.com/abigailhaddad/opm-cba-archive
+
+  - tag: OIRA meetings
+    description: >-
+      Who met with OIRA about which rules, from EO 12866 meetings newly posted on reginfo.gov, with their
+      handouts.
+    slug: oira
+    repo: abigailhaddad/oira-meetings
+    links:
+      - text: Data
+        url: https://huggingface.co/datasets/abigailhaddad/oira-eo12866-meetings
+
+  - tag: USAspending awards
+    description: >-
+      New contract and grant money in each month's USAspending award archive, the biggest new awards, and the
+      agencies that moved most.
+    slug: usaspending
+    repo: abigailhaddad/usaspending
+    cadence: monthly
+    links:
+      - text: Data
+        url: https://huggingface.co/datasets/abigailhaddad/usaspending-bulk-awards
+
+  - tag: DoD contract announcements
+    description: >-
+      The biggest Defense Department contract awards from war.gov's daily announcements, plus companies new to
+      them, withdrawn awards and sole-source awards.
+    slug: dod
+    repo: abigailhaddad/dod
+    links:
+      - text: Data
+        url: https://huggingface.co/datasets/abigailhaddad/dod-daily-contracts
+      - text: Search every award
+        url: https://dod-daily-contracts.abigailhaddad.com
+
+  - tag: Board decisions this week
+    description: >-
+      New decisions from MSPB, FLRA, NLRB, CBCA, the Labor Department's ARB and the HHS Departmental Appeals
+      Board.
+    slug: boards
+    repo: abigailhaddad/boards-weekly
+
+  - tag: Federal budget execution (SF-133)
+    description: >-
+      The federal accounts whose spending commitments, payments and unspent balances moved most in OMB's latest
+      monthly SF-133 reports.
+    slug: sf133
+    repo: abigailhaddad/sf133-budget-execution
+    cadence: monthly
+    links:
+      - text: Data
+        url: https://huggingface.co/datasets/abigailhaddad/sf133-budget-execution
+      - text: Browse accounts
+        url: https://sf133-budget-execution.abigailhaddad.com
+
+  - tag: AI safety in the Federal Register
+    description: >-
+      Federal Register rules and notices on AI, chip export controls, the CHIPS Act, AI data centers,
+      critical-infrastructure cybersecurity, and AI-enabled bio risk and autonomy, each with a sentence on what it
+      does.
+    slug: fr-ai
+    repo: abigailhaddad/federal-register
+    links:
+      - text: Data
+        url: https://huggingface.co/datasets/abigailhaddad/federal-register
+
+  - tag: AI safety in Congress
+    description: >-
+      Bills, hearings and floor speeches that might touch AI safety, including chips, cybersecurity, biosecurity
+      and deepfakes. Sent only in weeks when something happens.
+    slug: congress-ai
+    repo: abigailhaddad/congress-ai-weekly
+
+  - tag: Federal workforce in Congress
+    description: >-
+      Bills, hearings and floor speeches that would change the federal civilian workforce: hiring, Schedule F,
+      pay, benefits, telework, probation, RIFs. Sent only in weeks when something happens.
+    slug: congress-workforce
+    repo: abigailhaddad/congress-ai-weekly

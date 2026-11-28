@@ -1,4 +1,4 @@
-"""The README links the site and topics.py and holds nothing that goes stale (topic counts, times, dates)."""
+"""The README links the site and site.yaml and holds nothing that goes stale (topic counts, times, dates)."""
 import re
 from pathlib import Path
 
@@ -18,4 +18,4 @@ def test_no_model_ids_money_or_numbers():
 
 def test_links_site_and_topics():
     assert "https://data-stories.abigailhaddad.com/" in TEXT
-    assert "(src/data_stories/topics.py)" in TEXT
+    assert "(src/data_stories/site.yaml)" in TEXT

@@ -9,15 +9,15 @@ The site for Federal Data Stories, an email list where subscribers pick topics: 
 
 ## How it works
 
-- Topics: [`src/data_stories/topics.py`](src/data_stories/topics.py). Each entry names the Buttondown tag, its public description, and either the pipeline repo whose `posts/<slug>/` holds its editions or the topic's own site.
+- Text and topics: [`src/data_stories/site.yaml`](src/data_stories/site.yaml). Every topic's Buttondown tag, description and source, and the site's own sentences. [`scripts/sync_buttondown.py`](scripts/sync_buttondown.py) copies the descriptions to Buttondown.
 - Build: [`src/data_stories/build.py`](src/data_stories/build.py) reads each pipeline's `posts/` and `methods/` and writes the site; its docstring has the post format, and any post that breaks it stops the build.
 - Deploy: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) checks out each pipeline repo listed there and publishes to Cloudflare Pages.
 - Link and feed checks: [`scripts/check_site.py`](scripts/check_site.py)
 
 ## Adding a topic
 
-1. Create the Buttondown tag (subscriber-editable, with a public description).
-2. Add an entry to [`topics.py`](src/data_stories/topics.py) with the same tag name and description.
+1. Create the Buttondown tag (subscriber-editable).
+2. Add an entry to [`site.yaml`](src/data_stories/site.yaml) with the same tag name, then run `scripts/sync_buttondown.py --apply` to set its public description.
 3. Have the pipeline commit each sent edition to `posts/<slug>/` and its method to `methods/<slug>.md`, and add the repo's checkout and `--posts`/`--methods` lines to [`deploy.yml`](.github/workflows/deploy.yml).
 
 ## Running locally

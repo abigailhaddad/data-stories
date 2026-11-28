@@ -5,6 +5,7 @@ description = "Federal Data Stories hub: topic pages, edition archives and RSS f
 requires-python = ">=3.12"
 dependencies = [
     "markdown-it-py>=3",
+    "pyyaml>=6.0.4",
     "tzdata",
 ]
 

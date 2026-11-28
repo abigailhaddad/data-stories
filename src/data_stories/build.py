@@ -33,7 +33,7 @@ from zoneinfo import ZoneInfo
 
 from markdown_it import MarkdownIt
 
-from .topics import HOSTED, TOPICS, Topic
+from .topics import COPY, HOSTED, TOPICS, Topic
 
 SITE_URL = "https://data-stories.abigailhaddad.com"
 TITLE = "Federal Data Stories"
@@ -223,6 +223,14 @@ def e(s) -> str:
     return html.escape("" if s is None else str(s), quote=True)
 
 
+_INLINE = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": False})
+
+
+def copy(key: str, root: str = "") -> str:
+    """A sentence from site.yaml's copy, as HTML: Markdown links allowed, {root} and {repo} filled in."""
+    return _INLINE.renderInline(COPY[key].replace("{root}", root).replace("{repo}", REPO_URL))
+
+
 def date_label(d: dt.date) -> str:
     return f"{d:%B} {d.day}, {d.year}"
 
@@ -240,7 +248,7 @@ def page(title: str, body: str, *, depth: int, description: str = "", feed: tupl
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
-<meta name="description" content="{e(description or 'Emails built from public federal data. Pick your topics.')}">
+<meta name="description" content="{e(description or COPY['meta_description'])}">
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="{root}style.css">
 <link rel="alternate" type="application/rss+xml" title="{e(feed_title)}" href="{e(feed_href)}">
@@ -252,8 +260,7 @@ def page(title: str, body: str, *, depth: int, description: str = "", feed: tupl
 <main>
 {body}
 </main>
-<footer class="site"><p>Each topic's page says how it's made. <a href="{REPO_URL}">Code for this site</a> ·
-<a href="{root}feed.xml">RSS</a></p></footer>
+<footer class="site"><p>{copy("footer", root)}</p></footer>
 </body>
 </html>
 """
@@ -267,7 +274,7 @@ def multi_signup_form(root: str) -> str:
     boxes = "\n".join(
         f'<li><label><input type="checkbox" name="tag" value="{e(t.tag)}"> {e(t.tag)}</label></li>' for t in TOPICS)
     return f"""<form class="signup topics" id="subscribe" action="{SUBSCRIBE_FORM_URL}" method="post">
-<fieldset><legend>Pick your topics</legend>
+<fieldset><legend>{copy('pick_legend')}</legend>
 <ul class="boxes">
 {boxes}
 </ul></fieldset>
@@ -275,7 +282,7 @@ def multi_signup_form(root: str) -> str:
 <input type="email" name="email" id="bd-email" required autocomplete="email" placeholder="you@example.com">
 <input type="hidden" name="embed" value="1">
 <button type="submit">Subscribe</button>
-<p class="note" id="pick-one" role="alert" hidden>Pick at least one topic.</p>
+<p class="note" id="pick-one" role="alert" hidden>{copy('pick_one')}</p>
 </form>
 <script src="{root}signup.js"></script>"""
 
@@ -296,7 +303,7 @@ def card(t: Topic, posts: list[Post]) -> str:
         links.append(f'<a href="{t.slug}/feed.xml">RSS</a>')
         links += [f'<a href="{e(u)}">{e(x)}</a>' for x, u in t.extra]
         status = (f'<p class="meta">Latest: <a href="{posts[0].path}">{e(posts[0].subject)}</a></p>' if posts
-                  else '<p class="meta">No editions yet.</p>')
+                  else f'<p class="meta">{copy("no_editions")}</p>')
     else:
         links.append(f'<a href="{e(t.site)}">{"Site" if "abigailhaddad.com" in t.site else "Data"}</a>')
         if t.feed:
@@ -310,12 +317,10 @@ def card(t: Topic, posts: list[Post]) -> str:
 def home_page(by_topic: dict[str, list[Post]]) -> str:
     cards = "\n".join(card(t, by_topic.get(t.slug, [])) for t in TOPICS)
     body = f"""<h1>{e(TITLE)}</h1>
-<p>Emails built from public federal data. Check the topics you want and you'll get only those. Every email
-has a link to change your topics or unsubscribe.</p>
+<p>{copy("intro")}</p>
 {multi_signup_form("")}
 <h2 id="topics">Topics</h2>
-<p class="note">Some topics have their own sites. The rest are archived here, with
-<a href="feed.xml">one RSS feed</a> for all of them.</p>
+<p class="note">{copy("topics_note")}</p>
 <ul class="cards">
 {cards}
 </ul>"""
@@ -342,7 +347,7 @@ def topic_page(t: Topic, posts: list[Post], method: str = "") -> str:
             f'<span class="date">{edition_label(p)}</span></li>' for p in posts)
         lst = f'<ol class="weeks" reversed>\n{items}\n</ol>'
     else:
-        lst = '<p class="empty">No editions yet.</p>'
+        lst = f'<p class="empty">{copy("no_editions")}</p>'
     body = f"""<h1>{e(t.tag)}</h1>
 <p>{e(t.description)}</p>
 <p class="meta"><a href="feed.xml">RSS feed for {e(t.tag)}</a>{"".join(f' · <a href="{e(u)}">{e(x)}</a>' for x, u in t.extra)} · <a href="../">All topics</a></p>
@@ -350,7 +355,7 @@ def topic_page(t: Topic, posts: list[Post], method: str = "") -> str:
 <h2>Editions</h2>
 {lst}
 <h2 id="how">How this is made</h2>
-{render_markdown(method, f"{SITE_URL}/{t.slug}/") if method else '<p class="empty">Not written yet.</p>'}"""
+{render_markdown(method, f"{SITE_URL}/{t.slug}/") if method else f'<p class="empty">{copy("no_method")}</p>'}"""
     return page(f"{t.tag} · {TITLE}", body, depth=1, description=t.description,
                 feed=(f"{TITLE}: {t.tag}", "feed.xml"))
 
@@ -491,7 +496,7 @@ def build(posts: list[Post], out: Path, methods: dict[str, str] | None = None) -
     files = {"index.html": home_page(by_topic), "style.css": CSS, "signup.js": SIGNUP_JS, "_headers": HEADERS, "_redirects": REDIRECTS,
              "404.html": not_found_page(),
              "feed.xml": rss(f"{TITLE}: all hosted topics", SITE_URL + "/",
-                             "Every edition of the Federal Data Stories topics archived on this site.",
+                             COPY["all_feed_description"],
                              SITE_URL + "/feed.xml", newest_first(posts)[:ALL_FEED_ITEMS])}
     for slug, t in HOSTED.items():
         ps = by_topic[slug]
