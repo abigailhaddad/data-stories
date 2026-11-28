@@ -34,7 +34,7 @@ class Topic:
 USAJOBS = "abigailhaddad/usajobs-weekly"
 TRACKER = "abigailhaddad/tracker-weekly"
 OPM = "abigailhaddad/opm_ehri_data-1"
-EEOC = "abigailhaddad/eeoc-digest"   # private: the deploy workflow reads it with a read-only deploy key
+EEOC = "abigailhaddad/eeoc-digest"   # public since 2026-11-28; deploy still reads it with its read-only deploy key
 CBA = "abigailhaddad/opm-cba-archive"
 BAFFLING = "abigailhaddad/baffling-rfps"   # topic off the hub 2026-11-28: collection is off (cost); its entry is in git history
 OIRA = "abigailhaddad/oira-meetings"
