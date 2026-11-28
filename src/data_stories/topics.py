@@ -34,6 +34,7 @@ class Topic:
 USAJOBS = "abigailhaddad/usajobs-weekly"
 TRACKER = "abigailhaddad/tracker-weekly"
 OPM = "abigailhaddad/opm_ehri_data-1"
+EEOC = "abigailhaddad/eeoc-digest"   # private: the deploy workflow reads it with a read-only deploy key
 
 TOPICS: tuple[Topic, ...] = (
     Topic("J&A digest",
@@ -84,6 +85,11 @@ TOPICS: tuple[Topic, ...] = (
           "Weekly, when something happens: new bills, actions and Congressional Record mentions touching the "
           "Paperwork Reduction Act, from the legislative issue tracker.",
           slug="pra", repo=TRACKER),
+    Topic("EEOC decisions",
+          "Weekly, when EEOC posts them: federal-sector appeals decisions where the Commission found discrimination "
+          "or changed the result, each with a quote from the decision.",
+          slug="eeoc", repo=EEOC,
+          extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/eeoc-appellate-decisions"),)),
 )
 
 HOSTED = {t.slug: t for t in TOPICS if t.hosted}
