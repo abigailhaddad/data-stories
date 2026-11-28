@@ -13,7 +13,7 @@ Markdown exactly as sent) and writes, all paths lowercase:
     style.css, signup.js, 404.html, _headers
 
 A post that breaks the contract (unknown slug, topic that isn't the slug's Buttondown tag, week that isn't the
-file name or a Monday, bad sent_at, "[Example]" subject, duplicate week) stops the build with every problem
+file name, week that isn't a Monday (the 1st of a month for a monthly topic), bad sent_at, "[Example]" subject, duplicate week) stops the build with every problem
 listed. Nothing is skipped silently.
 """
 from __future__ import annotations
@@ -127,7 +127,10 @@ def read_post(path: Path) -> Post:
         raise PostError(f"week is not a date: {meta['week']!r}") from None
     if meta["week"] != path.stem:
         raise PostError(f"week {meta['week']} is not the file name {path.name}")
-    if week.weekday() != 0:
+    if topic.cadence == "monthly":
+        if week.day != 1:
+            raise PostError(f"week {week} is not the first of a month (monthly topic)")
+    elif week.weekday() != 0:
         raise PostError(f"week {week} is not a Monday")
     subject = meta["subject"].strip()
     if subject.lower().startswith("[example]"):
@@ -275,6 +278,7 @@ def card(t: Topic, posts: list[Post]) -> str:
     if t.hosted:
         links.append(f'<a href="{t.slug}/">Archive</a>')
         links.append(f'<a href="{t.slug}/feed.xml">RSS</a>')
+        links += [f'<a href="{e(u)}">{e(x)}</a>' for x, u in t.extra]
         status = (f'<p class="meta">Latest: <a href="{posts[0].path}">{e(posts[0].subject)}</a></p>' if posts
                   else '<p class="meta">First edition coming.</p>')
     else:
@@ -295,8 +299,8 @@ data, regulations.gov comments, job postings and legislation. Pick the topics yo
 You can change your topics or unsubscribe from a link in any email.</p>
 {multi_signup_form("")}
 <h2 id="topics">Topics</h2>
-<p class="note">Some topics have their own site; the rest are archived here. Every topic has an RSS feed except OPM
-data releases. <a href="feed.xml">One feed for all topics hosted here.</a></p>
+<p class="note">Some topics have their own site; the rest are archived here. Every topic has an RSS feed.
+<a href="feed.xml">One feed for all topics hosted here.</a></p>
 <ul class="cards">
 {cards}
 </ul>"""
@@ -326,7 +330,7 @@ def topic_page(t: Topic, posts: list[Post], method: str = "") -> str:
         lst = '<p class="empty">First edition coming.</p>'
     body = f"""<h1>{e(t.tag)}</h1>
 <p>{e(t.description)}</p>
-<p class="meta"><a href="feed.xml">RSS feed for {e(t.tag)}</a> · <a href="../">All topics</a></p>
+<p class="meta"><a href="feed.xml">RSS feed for {e(t.tag)}</a>{"".join(f' · <a href="{e(u)}">{e(x)}</a>' for x, u in t.extra)} · <a href="../">All topics</a></p>
 {single_signup_form(t)}
 <h2>Editions</h2>
 {lst}

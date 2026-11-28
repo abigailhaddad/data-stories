@@ -1,4 +1,4 @@
-"""The twelve topics of the Federal Data Stories Buttondown list.
+"""The thirteen topics of the Federal Data Stories Buttondown list.
 
 `tag` is the Buttondown tag name, exactly; the sign-up form sends it and the pipelines put it in each post's
 front matter. `description` is the tag's public_description in Buttondown (GET /v1/tags), copied here so the
@@ -6,6 +6,9 @@ build needs no API key. If a description changes in Buttondown, change it here t
 
 A topic is either hosted here (`slug` set: its editions come from posts/<slug>/ in `repo`) or has its own site
 (`site` set), which the home page links to along with its feed, if it has one.
+
+`cadence` says what a post's `week` date is: "weekly" (the Monday the week starts) or "monthly" (the first of the
+month the edition is about).
 """
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ class Topic:
     site: str | None = None          # its own site
     feed: str | None = None          # its own site's RSS feed
     extra: tuple[tuple[str, str], ...] = ()   # other links: (text, url)
+    cadence: str = "weekly"          # "weekly": week is a Monday; "monthly": week is the 1st of the month
 
     @property
     def hosted(self) -> bool:
@@ -29,6 +33,7 @@ class Topic:
 
 USAJOBS = "abigailhaddad/usajobs-weekly"
 TRACKER = "abigailhaddad/tracker-weekly"
+OPM = "abigailhaddad/opm_ehri_data-1"
 
 TOPICS: tuple[Topic, ...] = (
     Topic("J&A digest",
@@ -40,8 +45,9 @@ TOPICS: tuple[Topic, ...] = (
     Topic("OPM data releases",
           "Monthly, when OPM releases it: new federal workforce data on hires, departures and headcount, with the "
           "biggest changes by agency.",
-          site="https://huggingface.co/datasets/impactproject/opm-ehri-data",
-          extra=(("Release log", "https://github.com/Impact-Map/opm_ehri_data/issues?q=is%3Aissue+%22EHRI+Data+Update%22+in%3Atitle"),)),
+          slug="opm", repo=OPM, cadence="monthly",
+          extra=(("Data", "https://huggingface.co/datasets/impactproject/opm-ehri-data"),
+                 ("Release log", "https://github.com/Impact-Map/opm_ehri_data/issues?q=is%3Aissue+%22EHRI+Data+Update%22+in%3Atitle"),)),
     Topic("Regulations.gov weekly",
           "Weekly: the regulations.gov dockets drawing the most comments, new dockets, sudden jumps, and comment "
           "periods about to close.",
