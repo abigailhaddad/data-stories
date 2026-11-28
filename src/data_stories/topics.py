@@ -43,6 +43,7 @@ USASPENDING = "abigailhaddad/usaspending"
 BOARDS = "abigailhaddad/boards-weekly"
 SF133 = "abigailhaddad/sf133-budget-execution"
 FR = "abigailhaddad/federal-register"
+CONGRESS_AI = "abigailhaddad/congress-ai-weekly"
 
 TOPICS: tuple[Topic, ...] = (
     Topic("J&A digest",
@@ -135,6 +136,10 @@ TOPICS: tuple[Topic, ...] = (
           "reporting, chip export controls, biosecurity, standards, data centers), each with a quote saying why.",
           slug="fr-ai", repo=FR,
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/federal-register"),)),
+    Topic("AI safety in Congress",
+          "Weekly, when something happens: bills, hearings and floor remarks in Congress that might touch AI safety, "
+          "from AI and chips to cybersecurity, biosecurity and deepfakes, each with a quote.",
+          slug="congress-ai", repo=CONGRESS_AI),
 )
 
 HOSTED = {t.slug: t for t in TOPICS if t.hosted}
