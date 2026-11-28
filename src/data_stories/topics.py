@@ -139,7 +139,7 @@ TOPICS: tuple[Topic, ...] = (
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/federal-register"),)),
     Topic("AI safety in Congress",
           "Weekly, when something happens: bills, hearings and floor remarks in Congress that might touch AI safety, "
-          "from AI and chips to cybersecurity, biosecurity and deepfakes, each with a quote.",
+          "from AI and chips to cybersecurity, biosecurity and deepfakes, each with a sentence on what it does.",
           slug="congress-ai", repo=CONGRESS_AI),
     Topic("Federal workforce in Congress",
           "Weekly, when something happens: bills, hearings and floor remarks in Congress that change the federal "
