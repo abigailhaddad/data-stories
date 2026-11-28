@@ -194,7 +194,7 @@ topics:
       - text: Browse accounts
         url: https://sf133-budget-execution.abigailhaddad.com
 
-  - tag: AI safety in the Federal Register
+  - tag: AI news in the Federal Register
     description: >-
       Federal Register rules and notices on AI, chip export controls, the CHIPS Act, AI data centers,
       critical-infrastructure cybersecurity, and AI-enabled bio risk and autonomy, each with a sentence on what it
@@ -205,10 +205,10 @@ topics:
       - text: Data
         url: https://huggingface.co/datasets/abigailhaddad/federal-register
 
-  - tag: AI safety in Congress
+  - tag: AI news in Congress
     description: >-
-      Bills, hearings and floor speeches that might touch AI safety, including chips, cybersecurity, biosecurity
-      and deepfakes. Sent only in weeks when something happens.
+      Bills, hearings and floor speeches on AI, chips, data centers, cybersecurity, biosecurity and deepfakes.
+      Sent only in weeks when something happens.
     slug: congress-ai
     repo: abigailhaddad/congress-ai-weekly
 

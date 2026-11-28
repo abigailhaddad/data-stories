@@ -19,7 +19,7 @@ TAGS = [
     "Schedule Policy/Career jobs", "Weird jobs", "Blink-and-you-missed-it jobs", "Still Not Plain Language Job Titles", "Worst-edited job postings",
     "Jones Act", "Paperwork Reduction Act", "EEOC decisions", "Federal union contracts",
     "OIRA meetings", "USAspending awards", "DoD contract announcements", "Board decisions this week", "Federal budget execution (SF-133)",
-    "AI safety in the Federal Register", "AI safety in Congress", "Federal workforce in Congress",
+    "AI news in the Federal Register", "AI news in Congress", "Federal workforce in Congress",
 ]
 
 
@@ -240,7 +240,7 @@ def test_monthly_topic_week_is_the_first_of_the_month(tmp_path):
 
 def test_unsent_edition_shows_its_week_not_sent(tmp_path):
     posts = tmp_path / "posts"
-    p = write(posts, "fr-ai", "2026-11-16", "AI safety in the Federal Register: week of Nov 16",
+    p = write(posts, "fr-ai", "2026-11-16", "AI news in the Federal Register: week of Nov 16",
               "Body.",
               "2026-11-28T15:00:00Z")
     p.write_text(p.read_text().replace("sent_at: 2026-11-28T15:00:00Z\n", "sent_at: 2026-11-28T15:00:00Z\nexample: true\n"))
