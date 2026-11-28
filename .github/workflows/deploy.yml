@@ -82,6 +82,14 @@ jobs:
           sparse-checkout: |
             posts
             methods
+      - name: Check out DoD contract announcements posts
+        uses: actions/checkout@v4
+        with:
+          repository: abigailhaddad/dod
+          path: sources/dod
+          sparse-checkout: |
+            posts
+            methods
       - name: Check out USAspending awards posts
         uses: actions/checkout@v4
         with:
@@ -103,6 +111,7 @@ jobs:
           --posts sources/eeoc-digest/posts
           --posts sources/opm-cba-archive/posts
           --posts sources/oira-meetings/posts
+          --posts sources/dod/posts
           --posts sources/usaspending/posts
           --methods sources/usajobs-weekly/methods
           --methods sources/tracker-weekly/methods
@@ -110,6 +119,7 @@ jobs:
           --methods sources/eeoc-digest/methods
           --methods sources/opm-cba-archive/methods
           --methods sources/oira-meetings/methods
+          --methods sources/dod/methods
           --methods sources/usaspending/methods
           --out dist
       - name: Check links and feeds

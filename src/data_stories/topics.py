@@ -38,6 +38,7 @@ EEOC = "abigailhaddad/eeoc-digest"   # private: the deploy workflow reads it wit
 CBA = "abigailhaddad/opm-cba-archive"
 BAFFLING = "abigailhaddad/baffling-rfps"   # topic off the hub 2026-11-28: collection is off (cost); its entry is in git history
 OIRA = "abigailhaddad/oira-meetings"
+DOD = "abigailhaddad/dod"
 USASPENDING = "abigailhaddad/usaspending"
 
 TOPICS: tuple[Topic, ...] = (
@@ -110,6 +111,12 @@ TOPICS: tuple[Topic, ...] = (
           "biggest new awards, and the agencies with the biggest changes.",
           slug="usaspending", repo=USASPENDING, cadence="monthly",
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/usaspending-bulk-awards"),)),
+    Topic("DoD contract announcements",
+          "Weekly: the largest Defense Department contract awards announced on war.gov, companies new to the "
+          "announcements, withdrawn awards and sole-source awards.",
+          slug="dod", repo=DOD,
+          extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/dod-daily-contracts"),
+                 ("Search every award", "https://dod-daily-contracts.abigailhaddad.com"),)),
 )
 
 HOSTED = {t.slug: t for t in TOPICS if t.hosted}
