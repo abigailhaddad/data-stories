@@ -10,7 +10,7 @@ Markdown exactly as sent) and writes, all paths lowercase:
     <slug>/<week>/index.html      one edition
     <slug>/feed.xml               RSS 2.0 per hosted topic (valid and empty until the first edition)
     feed.xml                      RSS 2.0, every hosted topic
-    style.css, signup.js, 404.html, _headers
+    style.css, signup.js, 404.html, _headers, _redirects
 
 A post that breaks the contract (unknown slug, topic that isn't the slug's Buttondown tag, week that isn't the
 file name, week that isn't a Monday (the 1st of a month for a monthly topic), bad sent_at, "[Example]" subject, duplicate week) stops the build with every problem
@@ -416,6 +416,12 @@ SIGNUP_JS = """// Buttondown subscribes people with no topic when no box is tick
 })();
 """
 
+# Cloudflare Pages redirects for renamed topics: old URLs keep working.
+REDIRECTS = """/congress-hiring /congress-workforce/ 301
+/congress-hiring/ /congress-workforce/ 301
+/congress-hiring/* /congress-workforce/:splat 301
+"""
+
 HEADERS = """/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
@@ -484,7 +490,7 @@ def build(posts: list[Post], out: Path, methods: dict[str, str] | None = None) -
     by_topic: dict[str, list[Post]] = {s: [] for s in HOSTED}
     for p in newest_first(posts):
         by_topic[p.topic.slug].append(p)
-    files = {"index.html": home_page(by_topic), "style.css": CSS, "signup.js": SIGNUP_JS, "_headers": HEADERS,
+    files = {"index.html": home_page(by_topic), "style.css": CSS, "signup.js": SIGNUP_JS, "_headers": HEADERS, "_redirects": REDIRECTS,
              "404.html": not_found_page(),
              "feed.xml": rss(f"{TITLE}: all hosted topics", SITE_URL + "/",
                              "Every edition of the Federal Data Stories topics archived on this site.",
