@@ -122,7 +122,7 @@ TOPICS: tuple[Topic, ...] = (
           extra=(("Data", "https://huggingface.co/datasets/abigailhaddad/dod-daily-contracts"),
                  ("Search every award", "https://dod-daily-contracts.abigailhaddad.com"),)),
     Topic("Board decisions this week",
-          "Weekly: new decisions from federal boards (MSPB, NLRB, CBCA, the Labor Department ARB and the HHS "
+          "Weekly: new decisions from federal boards (MSPB, FLRA, NLRB, CBCA, the Labor Department ARB and the HHS "
           "Departmental Appeals Board), with links.",
           slug="boards", repo=BOARDS),
     Topic("Federal budget execution (SF-133)",
