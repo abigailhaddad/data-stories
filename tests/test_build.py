@@ -57,14 +57,14 @@ def feed_ok(path: Path):
 def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
     assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "sf133", "fr-ai", "congress-ai", "congress-workforce",
-                                  "congress-permitting", "congress-nuclear", "fr-permitting", "fr-nuclear", "fr-workforce", "privacy", "fr-privacy"])
+                                  "congress-permitting", "congress-nuclear", "fr-permitting", "fr-nuclear", "fr-workforce", "privacy", "fr-privacy", "fr-pra"])
     # an issue's Congress and Federal Register emails share one tag; slugs (and so URLs) are unchanged
     two = {t.tag: [(s.slug, s.label) for s in t.sources] for t in TOPICS if len(t.sources) > 1}
     assert two == {tag: [(c, "in_congress"), (f, "in_federal_register")] for tag, c, f in [
         ("AI news", "congress-ai", "fr-ai"), ("Federal workforce", "congress-workforce", "fr-workforce"),
         ("Nuclear energy", "congress-nuclear", "fr-nuclear"), ("Permitting reform", "congress-permitting", "fr-permitting"),
-        ("Privacy Act", "privacy", "fr-privacy")]}
-    assert {s: HOSTED[s].tag for s in ("jones-act", "pra")} == {"jones-act": "Jones Act", "pra": "Paperwork Reduction Act"}
+        ("Paperwork Reduction Act", "pra", "fr-pra"), ("Privacy Act", "privacy", "fr-privacy")]}
+    assert HOSTED["jones-act"].tag == "Jones Act" and not HOSTED["jones-act"].label
     assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly", "usaspending": "monthly", "sf133": "monthly"}
     for t in TOPICS:
         assert t.hosted != bool(t.site), t.tag
@@ -140,7 +140,7 @@ def test_two_source_topic(tmp_path):
     cong = (out / "congress-ai/index.html").read_text()
     assert "<h1>AI news · In Congress</h1>" in cong and 'href="../fr-ai/">AI news · In the Federal Register</a>' in cong
     assert '<input type="hidden" name="tag" value="AI news">' in cong and "both emails on this issue" in cong
-    assert "both emails" not in (out / "pra/index.html").read_text()      # single-source topics: no note
+    assert "both emails" not in (out / "jones-act/index.html").read_text()      # single-source topics: no note
     assert [e.title for e in feed_ok(out / "fr-ai/feed.xml").entries] == ["F 23", "F 16"]
     assert feed_ok(out / "congress-ai/feed.xml").feed.title == "Federal Data Stories: AI news · In Congress"
     assert check_site.check_internal(out) == []

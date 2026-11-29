@@ -24,8 +24,8 @@
 # Removed topics stay in git history (e.g. Baffling RFP of the Week, off 2026-11-28; its Buttondown tag remains).
 # Renamed tags keep their slugs, so URLs don't change. 2026-11-29: "AI news in Congress" and "AI news in the Federal
 # Register" became one tag, "AI news" (slugs congress-ai and fr-ai); "Federal workforce in Congress" became
-# "Federal workforce" (congress-workforce, plus fr-workforce). Privacy Act gained a Federal Register source
-# (fr-privacy) the same day.
+# "Federal workforce" (congress-workforce, plus fr-workforce). Privacy Act and Paperwork Reduction Act gained
+# Federal Register sources (fr-privacy, fr-pra) the same day.
 
 copy:
   meta_description: Emails built from public federal data. Pick your topics.
@@ -145,10 +145,20 @@ topics:
   - tag: Paperwork Reduction Act
     group: issues
     description: >-
-      New Paperwork Reduction Act bills, actions and Congressional Record mentions, from the 
-      legislative issue tracker. Sent only in weeks when something happens.
-    slug: pra
-    repo: abigailhaddad/tracker-weekly
+      In Congress: new Paperwork Reduction Act bills, actions and Congressional Record mentions, from the 
+      legislative issue tracker. In the Federal Register: new information collections, the forms and
+      surveys agencies propose to start using, each with a sentence on what it collects and from whom. Two separate
+      emails, each sent only in weeks when something happens.
+    sources:
+      - label: in_congress
+        slug: pra
+        repo: abigailhaddad/tracker-weekly
+      - label: in_federal_register
+        slug: fr-pra
+        repo: abigailhaddad/federal-register
+        links:
+          - text: Data
+            url: https://huggingface.co/datasets/abigailhaddad/federal-register
 
   - tag: Privacy Act
     group: issues
