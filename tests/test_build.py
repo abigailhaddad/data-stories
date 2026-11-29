@@ -24,8 +24,7 @@ GROUPS = {
         "Schedule Policy/Career jobs", "Blink-and-you-missed-it jobs", "Weird jobs", "Worst-edited job postings",
         "Still Not Plain Language Job Titles"],
     "Contracts and spending": [
-        "J&A digest", "RFP Watch", "OTA Watch", "DoD contract announcements", "USAspending awards",
-        "Federal budget execution (SF-133)"],
+        "J&A digest", "RFP Watch", "OTA Watch", "DoD contract announcements", "USAspending awards"],
     "Rules and decisions": ["Regulations.gov weekly", "OIRA meetings", "Board decisions this week"],
 }
 TAGS = [t for tags in GROUPS.values() for t in tags]
@@ -56,7 +55,7 @@ def feed_ok(path: Path):
 
 def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
-    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "sf133", "fr-ai", "congress-ai", "congress-workforce",
+    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "fr-ai", "congress-ai", "congress-workforce",
                                   "congress-permitting", "congress-nuclear", "fr-permitting", "fr-nuclear", "fr-workforce", "privacy", "fr-privacy", "fr-pra"])
     # an issue's Congress and Federal Register emails share one tag; slugs (and so URLs) are unchanged
     two = {t.tag: [(s.slug, s.label) for s in t.sources] for t in TOPICS if len(t.sources) > 1}
@@ -65,7 +64,7 @@ def test_topics_match_buttondown_tags():
         ("Nuclear energy", "congress-nuclear", "fr-nuclear"), ("Permitting reform", "congress-permitting", "fr-permitting"),
         ("Paperwork Reduction Act", "pra", "fr-pra"), ("Privacy Act", "privacy", "fr-privacy")]}
     assert HOSTED["jones-act"].tag == "Jones Act" and not HOSTED["jones-act"].label
-    assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly", "usaspending": "monthly", "sf133": "monthly"}
+    assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly", "usaspending": "monthly"}
     for t in TOPICS:
         assert t.hosted != bool(t.site), t.tag
         assert t.description

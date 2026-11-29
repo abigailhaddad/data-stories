@@ -309,20 +309,6 @@ topics:
       - text: Data
         url: https://huggingface.co/datasets/abigailhaddad/usaspending-bulk-awards
 
-  - tag: Federal budget execution (SF-133)
-    group: contracts
-    description: >-
-      The federal accounts whose spending commitments, payments and unspent balances moved most in OMB's latest
-      monthly SF-133 reports.
-    slug: sf133
-    repo: abigailhaddad/sf133-budget-execution
-    cadence: monthly
-    links:
-      - text: Data
-        url: https://huggingface.co/datasets/abigailhaddad/sf133-budget-execution
-      - text: Browse accounts
-        url: https://sf133-budget-execution.abigailhaddad.com
-
   # ---------- rules ----------
   - tag: Regulations.gov weekly
     group: rules

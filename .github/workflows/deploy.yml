@@ -106,14 +106,6 @@ jobs:
           sparse-checkout: |
             posts
             methods
-      - name: Check out SF-133 email posts
-        uses: actions/checkout@v4
-        with:
-          repository: abigailhaddad/sf133-budget-execution
-          path: sources/sf133-budget-execution
-          sparse-checkout: |
-            posts
-            methods
       - name: Check out Federal Register topics posts (fr-ai, fr-workforce, fr-nuclear, fr-permitting)
         uses: actions/checkout@v4
         with:
@@ -146,7 +138,6 @@ jobs:
           --posts sources/dod/posts
           --posts sources/usaspending/posts
           --posts sources/boards-weekly/posts
-          --posts sources/sf133-budget-execution/posts
           --posts sources/federal-register/posts
           --posts sources/congress-ai-weekly/posts
           --methods sources/usajobs-weekly/methods
@@ -158,7 +149,6 @@ jobs:
           --methods sources/dod/methods
           --methods sources/usaspending/methods
           --methods sources/boards-weekly/methods
-          --methods sources/sf133-budget-execution/methods
           --methods sources/federal-register/methods
           --methods sources/congress-ai-weekly/methods
           --out dist
