@@ -7,14 +7,15 @@ Markdown exactly as sent) and writes, all paths lowercase:
 
     index.html                    what the list is, sign-up form with a checkbox per topic and a card per topic,
                                   both under site.yaml's group headings
-    <slug>/index.html             one hosted topic's editions, newest first
+    <slug>/index.html             one hosted source's editions, newest first (a topic has one source, or several
+                                  under one tag: e.g. AI news has congress-ai and fr-ai)
     <slug>/<week>/index.html      one edition
     <slug>/feed.xml               RSS 2.0 per hosted topic (valid and empty until the first edition)
     feed.xml                      RSS 2.0, every hosted topic
     style.css, signup.js, 404.html, _headers, _redirects
 
 A post that breaks the contract (unknown slug, topic that isn't the slug's Buttondown tag, week that isn't the
-file name, week that isn't a Monday (the 1st of a month for a monthly topic), bad sent_at, "[Example]" subject, duplicate week) stops the build with every problem
+file name (topic must be the tag of the topic that owns the slug), week that isn't a Monday (the 1st of a month for a monthly topic), bad sent_at, "[Example]" subject, duplicate week) stops the build with every problem
 listed. Nothing is skipped silently.
 """
 from __future__ import annotations
@@ -34,7 +35,7 @@ from zoneinfo import ZoneInfo
 
 from markdown_it import MarkdownIt
 
-from .topics import COPY, GROUPS, HOSTED, TOPICS, Group, Topic
+from .topics import COPY, GROUPS, HOSTED, TOPIC_OF, TOPICS, Group, Source, Topic
 
 SITE_URL = "https://data-stories.abigailhaddad.com"
 TITLE = "Federal Data Stories"
@@ -53,7 +54,7 @@ class PostError(Exception):
 
 @dataclass(frozen=True)
 class Post:
-    topic: Topic
+    topic: Source           # the source (slug) it was read from; topic.tag is its Buttondown tag
     week: dt.date
     subject: str
     sent_at: dt.datetime
@@ -267,8 +268,9 @@ def page(title: str, body: str, *, depth: int, description: str = "", feed: tupl
 """
 
 
-def topic_href(t: Topic, root: str) -> str:
-    return f"{root}{t.slug}/" if t.hosted else t.site
+def source_name(s: Source) -> str:
+    """The topic's tag, plus the source's label when the topic has more than one: '<tag> · <label>'."""
+    return f"{s.tag} · {COPY[s.label]}" if s.label else s.tag
 
 
 def group_topics(g: Group) -> list[Topic]:
@@ -294,37 +296,46 @@ def multi_signup_form(root: str) -> str:
 <script src="{root}signup.js"></script>"""
 
 
-def single_signup_form(t: Topic) -> str:
+def single_signup_form(t: Source) -> str:
+    note = f'<p class="note">{copy("both_emails")}</p>' if t.label else ""
     return (f'<form class="signup" id="subscribe-topic" action="{SUBSCRIBE_FORM_URL}" method="post">'
             f'<label for="bd-email">Get {e(t.tag)} by email</label> '
             '<input type="email" name="email" id="bd-email" required autocomplete="email" placeholder="you@example.com"> '
             '<input type="hidden" name="embed" value="1">'
             f'<input type="hidden" name="tag" value="{e(t.tag)}">'
-            '<button type="submit">Subscribe</button></form>')
+            f'<button type="submit">Subscribe</button>{note}</form>')
 
 
-def card(t: Topic, posts: list[Post]) -> str:
-    links = []
+def source_links(s: Source) -> str:
+    return " · ".join([f'<a href="{s.slug}/">Archive</a>', f'<a href="{s.slug}/feed.xml">RSS</a>']
+                      + [f'<a href="{e(u)}">{e(x)}</a>' for x, u in s.extra])
+
+
+def card(t: Topic, by_slug: dict[str, list[Post]]) -> str:
     if t.hosted:
-        links.append(f'<a href="{t.slug}/">Archive</a>')
-        links.append(f'<a href="{t.slug}/feed.xml">RSS</a>')
-        links += [f'<a href="{e(u)}">{e(x)}</a>' for x, u in t.extra]
+        posts = newest_first([p for s in t.sources for p in by_slug.get(s.slug, [])])
         status = (f'<p class="meta">Latest: <a href="{posts[0].path}">{e(posts[0].subject)}</a></p>' if posts
                   else f'<p class="meta">{copy("no_editions")}</p>')
+        if len(t.sources) == 1:
+            title = f'<a href="{t.sources[0].slug}/">{e(t.tag)}</a>'
+            links = f'<p class="links">{source_links(t.sources[0])}</p>'
+        else:
+            title = e(t.tag)
+            links = "\n".join(f'<p class="links">{e(COPY[s.label])}: {source_links(s)}</p>' for s in t.sources)
     else:
-        links.append(f'<a href="{e(t.site)}">{"Site" if "abigailhaddad.com" in t.site else "Data"}</a>')
+        title = f'<a href="{e(t.site)}">{e(t.tag)}</a>'
+        ls = [f'<a href="{e(t.site)}">{"Site" if "abigailhaddad.com" in t.site else "Data"}</a>']
         if t.feed:
-            links.append(f'<a href="{e(t.feed)}">RSS</a>')
-        links += [f'<a href="{e(u)}">{e(x)}</a>' for x, u in t.extra]
-        status = ""
-    return (f'<li class="card"><h4><a href="{e(topic_href(t, ""))}">{e(t.tag)}</a></h4>\n'
-            f'<p>{e(t.description)}</p>\n{status}\n<p class="links">{" · ".join(links)}</p></li>')
+            ls.append(f'<a href="{e(t.feed)}">RSS</a>')
+        ls += [f'<a href="{e(u)}">{e(x)}</a>' for x, u in t.extra]
+        status, links = "", f'<p class="links">{" · ".join(ls)}</p>'
+    return f'<li class="card"><h4>{title}</h4>\n<p>{e(t.description)}</p>\n{status}\n{links}</li>'
 
 
 def home_page(by_topic: dict[str, list[Post]]) -> str:
     cards = "\n".join(
         f'<h3 id="{e(g.id)}">{e(g.heading)}</h3>\n<ul class="cards">\n'
-        + "\n".join(card(t, by_topic.get(t.slug, [])) for t in group_topics(g)) + "\n</ul>" for g in GROUPS)
+        + "\n".join(card(t, by_topic) for t in group_topics(g)) + "\n</ul>" for g in GROUPS)
     body = f"""<h1>{e(TITLE)}</h1>
 <p>{copy("intro")}</p>
 {multi_signup_form("")}
@@ -347,7 +358,7 @@ def load_methods(folders: list[Path]) -> dict[str, str]:
     return out
 
 
-def topic_page(t: Topic, posts: list[Post], method: str = "") -> str:
+def topic_page(t: Source, posts: list[Post], method: str = "") -> str:
     if posts:
         items = "\n".join(
             f'<li><a href="{p.week.isoformat()}/">{e(p.subject)}</a>'
@@ -355,16 +366,19 @@ def topic_page(t: Topic, posts: list[Post], method: str = "") -> str:
         lst = f'<ol class="weeks" reversed>\n{items}\n</ol>'
     else:
         lst = f'<p class="empty">{copy("no_editions")}</p>'
-    body = f"""<h1>{e(t.tag)}</h1>
+    name = source_name(t)
+    others = "".join(f' · <a href="../{o.slug}/">{e(source_name(o))}</a>'
+                     for o in TOPIC_OF[t.slug].sources if o.slug != t.slug)
+    body = f"""<h1>{e(name)}</h1>
 <p>{e(t.description)}</p>
-<p class="meta"><a href="feed.xml">RSS feed for {e(t.tag)}</a>{"".join(f' · <a href="{e(u)}">{e(x)}</a>' for x, u in t.extra)} · <a href="../">All topics</a></p>
+<p class="meta"><a href="feed.xml">RSS feed for {e(name)}</a>{"".join(f' · <a href="{e(u)}">{e(x)}</a>' for x, u in t.extra)}{others} · <a href="../">All topics</a></p>
 {single_signup_form(t)}
 <h2>Editions</h2>
 {lst}
 <h2 id="how">How this is made</h2>
 {render_markdown(method, f"{SITE_URL}/{t.slug}/") if method else f'<p class="empty">{copy("no_method")}</p>'}"""
-    return page(f"{t.tag} · {TITLE}", body, depth=1, description=t.description,
-                feed=(f"{TITLE}: {t.tag}", "feed.xml"))
+    return page(f"{name} · {TITLE}", body, depth=1, description=t.description,
+                feed=(f"{TITLE}: {name}", "feed.xml"))
 
 
 def edition_page(p: Post, newer: Post | None, older: Post | None) -> str:
@@ -372,10 +386,10 @@ def edition_page(p: Post, newer: Post | None, older: Post | None) -> str:
     nav = []
     if older:
         nav.append(f'<a href="../{older.week.isoformat()}/">← Previous edition</a>')
-    nav.append(f'<a href="../">All {e(t.tag)} editions</a>')
+    nav.append(f'<a href="../">All {e(source_name(t))} editions</a>')
     if newer:
         nav.append(f'<a href="../{newer.week.isoformat()}/">Next edition →</a>')
-    body = f"""<p class="dateline"><a href="../">{e(t.tag)}</a> · {edition_label(p)}</p>
+    body = f"""<p class="dateline"><a href="../">{e(source_name(t))}</a> · {edition_label(p)}</p>
 <h1>{e(p.subject)}</h1>
 <article class="edition">
 {render_markdown(p.body, SITE_URL + "/" + p.path)}
@@ -383,7 +397,7 @@ def edition_page(p: Post, newer: Post | None, older: Post | None) -> str:
 <p class="pager">{" · ".join(nav)}</p>
 {single_signup_form(t)}"""
     return page(f"{p.subject} · {TITLE}", body, depth=2, description=t.description,
-                feed=(f"{TITLE}: {t.tag}", "../feed.xml"))
+                feed=(f"{TITLE}: {source_name(t)}", "../feed.xml"))
 
 
 # ---------- RSS ----------
@@ -470,6 +484,7 @@ ul.boxes{list-style:none;margin:.25rem 0 0;padding:0;columns:2 14rem;column-gap:
 ul.boxes li{margin:0;padding:.15rem 0;break-inside:avoid}
 ul.boxes label{font-weight:400}
 .note[hidden]{display:none}
+form.signup p.note{flex-basis:100%;margin:0}
 ul.cards{list-style:none;padding:0;margin:0}
 li.card{border-top:1px solid var(--line);padding:1rem 0}
 li.card p{margin:.3rem 0}
@@ -511,7 +526,7 @@ def build(posts: list[Post], out: Path, methods: dict[str, str] | None = None) -
     for slug, t in HOSTED.items():
         ps = by_topic[slug]
         files[f"{slug}/index.html"] = topic_page(t, ps, (methods or {}).get(slug, ""))
-        files[f"{slug}/feed.xml"] = rss(f"{TITLE}: {t.tag}", f"{SITE_URL}/{slug}/", t.description,
+        files[f"{slug}/feed.xml"] = rss(f"{TITLE}: {source_name(t)}", f"{SITE_URL}/{slug}/", t.description,
                                         f"{SITE_URL}/{slug}/feed.xml", ps[:FEED_ITEMS])
         for i, p in enumerate(ps):
             files[f"{p.path}index.html"] = edition_page(p, ps[i - 1] if i > 0 else None,

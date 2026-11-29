@@ -17,10 +17,8 @@ import check_site  # noqa: E402
 
 GROUPS = {
     "Issues in Congress and the Federal Register": [
-        "AI: Congress", "AI: Federal Register", "Federal workforce: Congress", "Federal workforce: Federal Register",
-        "Nuclear energy: Congress", "Nuclear energy: Federal Register", "Permitting reform: Congress",
-        "Permitting reform: Federal Register", "Jones Act: Congress", "Paperwork Reduction Act: Congress",
-        "Privacy Act: Congress"],
+        "AI news", "Federal workforce", "Nuclear energy", "Permitting reform", "Jones Act", "Paperwork Reduction Act",
+        "Privacy Act"],
     "Federal jobs and workforce": [
         "OPM data releases", "Federal union contracts", "EEOC decisions", "Senior tech jobs",
         "Schedule Policy/Career jobs", "Blink-and-you-missed-it jobs", "Weird jobs", "Worst-edited job postings",
@@ -60,10 +58,13 @@ def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
     assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "sf133", "fr-ai", "congress-ai", "congress-workforce",
                                   "congress-permitting", "congress-nuclear", "fr-permitting", "fr-nuclear", "fr-workforce", "privacy"])
-    # renamed tags kept their slugs, so URLs don't change
-    assert {s: HOSTED[s].tag for s in ("congress-ai", "fr-ai", "congress-workforce", "jones-act", "pra")} == {
-        "congress-ai": "AI: Congress", "fr-ai": "AI: Federal Register", "congress-workforce": "Federal workforce: Congress",
-        "jones-act": "Jones Act: Congress", "pra": "Paperwork Reduction Act: Congress"}
+    # an issue's Congress and Federal Register emails share one tag; slugs (and so URLs) are unchanged
+    two = {t.tag: [(s.slug, s.label) for s in t.sources] for t in TOPICS if len(t.sources) > 1}
+    assert two == {tag: [(c, "in_congress"), (f, "in_federal_register")] for tag, c, f in [
+        ("AI news", "congress-ai", "fr-ai"), ("Federal workforce", "congress-workforce", "fr-workforce"),
+        ("Nuclear energy", "congress-nuclear", "fr-nuclear"), ("Permitting reform", "congress-permitting", "fr-permitting")]}
+    assert {s: HOSTED[s].tag for s in ("jones-act", "pra", "privacy")} == {
+        "jones-act": "Jones Act", "pra": "Paperwork Reduction Act", "privacy": "Privacy Act"}
     assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly", "usaspending": "monthly", "sf133": "monthly"}
     for t in TOPICS:
         assert t.hosted != bool(t.site), t.tag
@@ -87,6 +88,8 @@ def _data(**changes):
     ({"t0": {"group": None}}, "has no group"),
     ({"t0": {"group": "nope"}}, "names group 'nope'"),
     ({"t0": {"group": "rules"}}, "comes after a topic in a later group"),
+    ({"t1": {"tag": "AI news"}}, "tag 'AI news' appears more than once"),
+    ({"t4": {"slug": "pra"}}, "slug 'pra' appears more than once"),
 ])
 def test_bad_group_stops_the_build(change, msg):
     with pytest.raises(ValueError, match=re.escape(msg)):
@@ -94,6 +97,10 @@ def test_bad_group_stops_the_build(change, msg):
     d = _data()
     d["topics"][0].pop("group")
     with pytest.raises(ValueError, match="has no group"):
+        T.load(d)
+    d = _data()
+    d["topics"][0]["sources"][1]["label"] = "nope"
+    with pytest.raises(ValueError, match="needs a label that is a copy key"):
         T.load(d)
     d = _data()
     d["groups"].append({"id": "empty", "heading": "Empty"})
@@ -111,7 +118,36 @@ def test_home_page_groups_form_and_cards_the_same_way(tmp_path):
     for chunk, (heading, tags) in zip(form.split('<fieldset class="group">')[1:], GROUPS.items()):
         assert [html.unescape(b) for b in re.findall(r'name="tag" value="([^"]*)"', chunk)] == tags, heading
     for chunk, (heading, tags) in zip(cards.split("<h3 ")[1:], GROUPS.items()):
-        assert [html.unescape(b) for b in re.findall(r'<h4><a href="[^"]*">([^<]*)</a></h4>', chunk)] == tags, heading
+        assert [html.unescape(b) for b in re.findall(r'<h4>(?:<a href="[^"]*">)?([^<]*)(?:</a>)?</h4>', chunk)] == tags, heading
+
+
+def test_two_source_topic(tmp_path):
+    """AI news: one checkbox and one card; each source keeps its own pages, feed and methods; posts from both carry
+    the shared tag; the card shows the latest edition across both."""
+    a, b = tmp_path / "a", tmp_path / "b"
+    write(a, "congress-ai", "2026-11-16", "C 16", "b", "2026-11-25T21:00:00Z")
+    write(b, "fr-ai", "2026-11-16", "F 16", "b", "2026-11-24T14:00:00Z")
+    write(b, "fr-ai", "2026-11-23", "F 23", "b", "2026-11-30T14:00:00Z")
+    out = site(tmp_path, a, b)
+    home = (out / "index.html").read_text()
+    form = home.split('id="subscribe"')[1].split("</form>")[0]
+    assert form.count('value="AI news"') == 1
+    card = home.split("<h4>AI news</h4>")[1].split("</li>")[0]
+    assert 'Latest: <a href="fr-ai/2026-11-23/">F 23</a>' in card
+    assert '<p class="links">In Congress: <a href="congress-ai/">Archive</a> · <a href="congress-ai/feed.xml">RSS</a></p>' in card
+    assert ('<p class="links">In the Federal Register: <a href="fr-ai/">Archive</a> · <a href="fr-ai/feed.xml">RSS</a> · '
+            '<a href="https://huggingface.co/datasets/abigailhaddad/federal-register">Data</a></p>') in card
+    cong = (out / "congress-ai/index.html").read_text()
+    assert "<h1>AI news · In Congress</h1>" in cong and 'href="../fr-ai/">AI news · In the Federal Register</a>' in cong
+    assert '<input type="hidden" name="tag" value="AI news">' in cong and "both emails on this issue" in cong
+    assert "both emails" not in (out / "pra/index.html").read_text()      # single-source topics: no note
+    assert [e.title for e in feed_ok(out / "fr-ai/feed.xml").entries] == ["F 23", "F 16"]
+    assert feed_ok(out / "congress-ai/feed.xml").feed.title == "Federal Data Stories: AI news · In Congress"
+    assert check_site.check_internal(out) == []
+    old = tmp_path / "old"
+    write(old, "fr-ai", "2026-11-16", "s", "b", "2026-11-24T14:00:00Z", topic="AI news in the Federal Register")
+    with pytest.raises(SystemExit, match="is not the Buttondown tag for 'fr-ai': 'AI news'"):
+        B.load_posts([old])
 
 
 def test_empty_site(tmp_path):
@@ -120,11 +156,11 @@ def test_empty_site(tmp_path):
         page = (out / slug / "index.html").read_text()
         assert "No editions yet." in page
         d = feed_ok(out / slug / "feed.xml")
-        assert d.entries == [] and d.feed.title == f"Federal Data Stories: {HOSTED[slug].tag}"
+        assert d.entries == [] and d.feed.title == f"Federal Data Stories: {B.source_name(HOSTED[slug])}"
         assert d.feed.link == f"https://data-stories.abigailhaddad.com/{slug}/"
     assert feed_ok(out / "feed.xml").entries == []
     home = (out / "index.html").read_text()
-    assert home.count("No editions yet.") == len(HOSTED)
+    assert home.count("No editions yet.") == sum(t.hosted for t in TOPICS)
     assert check_site.check_internal(out) == []
     assert sorted(p.name for p in out.rglob("*") if p.is_file() and p.parent != out and p.name == "index.html") \
         == ["index.html"] * len(HOSTED)  # topic pages only, no edition pages
@@ -299,7 +335,7 @@ def test_monthly_topic_week_is_the_first_of_the_month(tmp_path):
 
 def test_unsent_edition_shows_its_week_not_sent(tmp_path):
     posts = tmp_path / "posts"
-    p = write(posts, "fr-ai", "2026-11-16", "AI: Federal Register: week of Nov 16",
+    p = write(posts, "fr-ai", "2026-11-16", "AI news in the Federal Register: week of Nov 16",
               "Body.",
               "2026-11-28T15:00:00Z")
     p.write_text(p.read_text().replace("sent_at: 2026-11-28T15:00:00Z\n", "sent_at: 2026-11-28T15:00:00Z\nexample: true\n"))

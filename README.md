@@ -17,7 +17,7 @@ The site for Federal Data Stories, an email list where subscribers pick topics: 
 ## Adding a topic
 
 1. Create the Buttondown tag (subscriber-editable).
-2. Add an entry to [`site.yaml`](src/data_stories/site.yaml) with the same tag name and a group (issue topics are named "Issue: Source"), then run `scripts/sync_buttondown.py --apply` to set its public description.
+2. Add an entry to [`site.yaml`](src/data_stories/site.yaml) with the same tag name and a group (a second email under an existing tag is another entry in that topic's `sources`), then run `scripts/sync_buttondown.py --apply` to set its public description.
 3. Have the pipeline commit each sent edition to `posts/<slug>/` and its method to `methods/<slug>.md`, and add the repo's checkout and `--posts`/`--methods` lines to [`deploy.yml`](.github/workflows/deploy.yml).
 
 ## Running locally

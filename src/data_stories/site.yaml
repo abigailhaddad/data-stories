@@ -7,11 +7,13 @@
 # topics: one entry per Buttondown tag, in the order the home page lists them: grouped, the groups in the order
 # above. The build stops if a topic has no group, names a group that isn't listed, or is out of group order.
 #   tag          the Buttondown tag name, exactly (the sign-up form sends it; pipelines put it in post front matter)
-#                Issue topics are named "Issue: Source" (e.g. "AI: Congress", "AI: Federal Register").
 #   group        the id of its group
 #   description  the blurb on the home and topic pages, in the RSS feeds, and Buttondown's public description
 #                (scripts/sync_buttondown.py pushes it there; edit it here only)
 #   slug + repo  hosted here: editions come from posts/<slug>/ and methods/<slug>.md in that GitHub repo
+#   sources      or, for a topic with more than one email under the same tag, a list of slug + repo (+ cadence,
+#                links) with a label: the copy key of its name ("in_congress"). Each source has its own pages at
+#                /<slug>/; every source's posts carry the topic's tag.
 #   site, feed   or the topic has its own site (and RSS feed)
 #   cadence      "monthly" when a post's week date is the 1st of the month; default weekly (a Monday)
 #   links        extra links on the topic's card and page
@@ -20,9 +22,9 @@
 # {repo} is this site's GitHub repo.
 #
 # Removed topics stay in git history (e.g. Baffling RFP of the Week, off 2026-11-28; its Buttondown tag remains).
-# Renamed tags keep their slug, so URLs don't change (2026-11-29: "AI news in Congress" became "AI: Congress",
-# "AI news in the Federal Register" "AI: Federal Register", "Federal workforce in Congress" "Federal workforce:
-# Congress", "Jones Act" "Jones Act: Congress", "Paperwork Reduction Act" "Paperwork Reduction Act: Congress").
+# Renamed tags keep their slugs, so URLs don't change. 2026-11-29: "AI news in Congress" and "AI news in the Federal
+# Register" became one tag, "AI news" (slugs congress-ai and fr-ai); "Federal workforce in Congress" became
+# "Federal workforce" (congress-workforce, plus fr-workforce).
 
 copy:
   meta_description: Emails built from public federal data. Pick your topics.
@@ -36,6 +38,11 @@ copy:
   no_method: Not written yet.
   footer: "Each topic's page says how it's made. [Code for this site]({repo}) · [RSS]({root}feed.xml)"
   all_feed_description: Every edition of the Federal Data Stories topics archived on this site.
+  # labels of a topic's sources (a topic with a Congress email and a Federal Register email)
+  in_congress: In Congress
+  in_federal_register: In the Federal Register
+  # under the sign-up form on the page of one source of a topic with more than one
+  both_emails: This signs you up for both emails on this issue, the one on Congress and the one on the Federal Register.
 
 groups:
   - id: issues
@@ -49,89 +56,84 @@ groups:
 
 topics:
   # ---------- issues ----------
-  - tag: "AI: Congress"
+  # Each issue is one Buttondown tag with two emails (sources): one on Congress and one on the Federal Register.
+  - tag: AI news
     group: issues
     description: >-
-      Bills, hearings and floor speeches on AI, chips, data centers, cybersecurity, biosecurity and deepfakes.
-      Sent only in weeks when something happens.
-    slug: congress-ai
-    repo: abigailhaddad/congress-ai-weekly
+      In Congress: bills, hearings and floor speeches on AI, chips, data centers, cybersecurity, biosecurity and
+      deepfakes. In the Federal Register: rules and notices on AI, chip export controls, the CHIPS Act, AI data
+      centers, critical-infrastructure cybersecurity, and AI-enabled bio risk and autonomy, each with a sentence on
+      what it does. Two separate emails, each sent only in weeks when something happens.
+    sources:
+      - label: in_congress
+        slug: congress-ai
+        repo: abigailhaddad/congress-ai-weekly
+      - label: in_federal_register
+        slug: fr-ai
+        repo: abigailhaddad/federal-register
+        links:
+          - text: Data
+            url: https://huggingface.co/datasets/abigailhaddad/federal-register
 
-  - tag: "AI: Federal Register"
+  - tag: Federal workforce
     group: issues
     description: >-
-      Federal Register rules and notices on AI, chip export controls, the CHIPS Act, AI data centers,
-      critical-infrastructure cybersecurity, and AI-enabled bio risk and autonomy, each with a sentence on what it
-      does.
-    slug: fr-ai
-    repo: abigailhaddad/federal-register
-    links:
-      - text: Data
-        url: https://huggingface.co/datasets/abigailhaddad/federal-register
+      In Congress: bills, hearings and floor speeches that would change the federal civilian workforce (hiring,
+      Schedule F, pay, benefits, telework, probation, RIFs). In the Federal Register: rules and notices that change
+      or carry out the rules for that workforce (hiring, pay, benefits, removals and layoffs, the civil service
+      rules, the Senior Executive Service and federal labor relations), each with a sentence on what it does. Two
+      separate emails, each sent only in weeks when something happens.
+    sources:
+      - label: in_congress
+        slug: congress-workforce
+        repo: abigailhaddad/congress-ai-weekly
+      - label: in_federal_register
+        slug: fr-workforce
+        repo: abigailhaddad/federal-register
+        links:
+          - text: Data
+            url: https://huggingface.co/datasets/abigailhaddad/federal-register
 
-  - tag: "Federal workforce: Congress"
+  - tag: Nuclear energy
     group: issues
     description: >-
-      Bills, hearings and floor speeches that would change the federal civilian workforce: hiring, Schedule F,
-      pay, benefits, telework, probation, RIFs. Sent only in weeks when something happens.
-    slug: congress-workforce
-    repo: abigailhaddad/congress-ai-weekly
+      In Congress: bills, hearings and floor speeches on civilian nuclear energy (reactor licensing and the NRC,
+      advanced reactors, uranium and fuel, spent fuel and waste, fusion). In the Federal Register: rules and notices
+      on civilian nuclear energy (reactor licensing, Nuclear Regulatory Commission rules and guidance, the fuel
+      cycle, spent fuel and waste, fusion, and the Energy Department's nuclear programs), each with a sentence on
+      what it does. Two separate emails, each sent only in weeks when something happens.
+    sources:
+      - label: in_congress
+        slug: congress-nuclear
+        repo: abigailhaddad/congress-ai-weekly
+      - label: in_federal_register
+        slug: fr-nuclear
+        repo: abigailhaddad/federal-register
+        links:
+          - text: Data
+            url: https://huggingface.co/datasets/abigailhaddad/federal-register
 
-  - tag: "Federal workforce: Federal Register"
+  - tag: Permitting reform
     group: issues
     description: >-
-      Federal Register rules and notices that change or carry out the rules for the federal civilian workforce:
-      hiring, pay, benefits, removals and layoffs, the civil service rules, the Senior Executive Service and
-      federal labor relations, each with a sentence on what it does.
-    slug: fr-workforce
-    repo: abigailhaddad/federal-register
-    links:
-      - text: Data
-        url: https://huggingface.co/datasets/abigailhaddad/federal-register
+      In Congress: bills, hearings and floor speeches that would change how federal environmental review and
+      permitting work (NEPA, the Permitting Council, review deadlines, lawsuits over permits, and Clean Water Act,
+      Endangered Species Act and historic-preservation reviews). In the Federal Register: rules and notices that
+      change how they work (agency NEPA procedures, categorical exclusions, actions by the Council on Environmental
+      Quality and the Permitting Council, and notices that start or decide major environmental impact statements),
+      each with a sentence on what it does. Two separate emails, each sent only in weeks when something happens.
+    sources:
+      - label: in_congress
+        slug: congress-permitting
+        repo: abigailhaddad/congress-ai-weekly
+      - label: in_federal_register
+        slug: fr-permitting
+        repo: abigailhaddad/federal-register
+        links:
+          - text: Data
+            url: https://huggingface.co/datasets/abigailhaddad/federal-register
 
-  - tag: "Nuclear energy: Congress"
-    group: issues
-    description: >-
-      Bills, hearings and floor speeches on civilian nuclear energy: reactor licensing and the NRC, advanced
-      reactors, uranium and fuel, spent fuel and waste, fusion. Sent only in weeks when something happens.
-    slug: congress-nuclear
-    repo: abigailhaddad/congress-ai-weekly
-
-  - tag: "Nuclear energy: Federal Register"
-    group: issues
-    description: >-
-      Federal Register rules and notices on civilian nuclear energy: reactor licensing, Nuclear Regulatory
-      Commission rules and guidance, the fuel cycle, spent fuel and waste, fusion, and the Energy Department's
-      nuclear programs, each with a sentence on what it does.
-    slug: fr-nuclear
-    repo: abigailhaddad/federal-register
-    links:
-      - text: Data
-        url: https://huggingface.co/datasets/abigailhaddad/federal-register
-
-  - tag: "Permitting reform: Congress"
-    group: issues
-    description: >-
-      Bills, hearings and floor speeches that would change how federal environmental review and permitting work:
-      NEPA, the Permitting Council, review deadlines, lawsuits over permits, and Clean Water Act, Endangered
-      Species Act and historic-preservation reviews. Sent only in weeks when something happens.
-    slug: congress-permitting
-    repo: abigailhaddad/congress-ai-weekly
-
-  - tag: "Permitting reform: Federal Register"
-    group: issues
-    description: >-
-      Federal Register rules and notices that change how federal environmental review and permitting work: agency
-      NEPA procedures, categorical exclusions, actions by the Council on Environmental Quality and the Permitting
-      Council, and notices that start or decide major environmental impact statements, each with a sentence on
-      what it does.
-    slug: fr-permitting
-    repo: abigailhaddad/federal-register
-    links:
-      - text: Data
-        url: https://huggingface.co/datasets/abigailhaddad/federal-register
-
-  - tag: "Jones Act: Congress"
+  - tag: Jones Act
     group: issues
     description: >-
       New Jones Act bills, actions and Congressional Record mentions, from the legislative issue
@@ -139,7 +141,7 @@ topics:
     slug: jones-act
     repo: abigailhaddad/tracker-weekly
 
-  - tag: "Paperwork Reduction Act: Congress"
+  - tag: Paperwork Reduction Act
     group: issues
     description: >-
       New Paperwork Reduction Act bills, actions and Congressional Record mentions, from the 
@@ -147,7 +149,7 @@ topics:
     slug: pra
     repo: abigailhaddad/tracker-weekly
 
-  - tag: "Privacy Act: Congress"
+  - tag: Privacy Act
     group: issues
     description: >-
       New Privacy Act bills, actions and Congressional Record mentions, from the legislative

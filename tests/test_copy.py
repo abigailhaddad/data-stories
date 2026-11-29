@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 
-from data_stories.topics import COPY, HOSTED, TOPICS
+from data_stories.topics import COPY, HOSTED, SOURCE_LABELS, TOPICS
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = {p: p.read_text(encoding="utf-8") for p in [*(ROOT / "src").rglob("*.py"), *(ROOT / "scripts").rglob("*.py")]}
@@ -10,12 +10,16 @@ CODE = {p: p.read_text(encoding="utf-8") for p in [*(ROOT / "src").rglob("*.py")
 
 def test_tags_and_slugs_unique():
     assert len({t.tag for t in TOPICS}) == len(TOPICS)
-    assert len(HOSTED) == sum(t.hosted for t in TOPICS)
+    assert len(HOSTED) == sum(len(t.sources) for t in TOPICS)
 
 
 def test_every_copy_key_is_used():
+    """Used by name in build.py, or as a source's label in site.yaml."""
     build = (ROOT / "src/data_stories/build.py").read_text()
+    assert SOURCE_LABELS == ["in_congress", "in_federal_register"]
     for k in COPY:
+        if k in SOURCE_LABELS:
+            continue
         assert re.search(rf"""COPY\[["']{k}["']\]|copy\(["']{k}["']""", build), k
 
 

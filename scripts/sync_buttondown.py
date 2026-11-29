@@ -3,7 +3,8 @@
     BUTTONDOWN_API_KEY=... uv run python scripts/sync_buttondown.py           # report differences only
     BUTTONDOWN_API_KEY=... uv run python scripts/sync_buttondown.py --apply   # update Buttondown, then re-read
 
-Only public_description changes. Tags that aren't in site.yaml are listed and left alone, and a topic whose tag is
+One description per tag: a topic with more than one email (AI news: one on Congress, one on the Federal Register)
+is one tag in site.yaml, so it gets one description. Only public_description changes. Tags that aren't in site.yaml are listed and left alone, and a topic whose tag is
 missing in Buttondown stops the run (create the tag by hand: subscriber-editable, same name).
 """
 from __future__ import annotations
