@@ -21,8 +21,7 @@ GROUPS = {
         "Privacy Act"],
     "Federal jobs and workforce": [
         "OPM data releases", "Federal union contracts", "EEOC decisions", "Senior tech jobs",
-        "Schedule Policy/Career jobs", "Blink-and-you-missed-it jobs", "Weird jobs", "Worst-edited job postings",
-        "Still Not Plain Language Job Titles"],
+        "Schedule Policy/Career jobs", "Blink-and-you-missed-it jobs", "USAJobs oddities"],
     "Contracts and spending": [
         "J&A digest", "RFP Watch", "OTA Watch", "DoD contract announcements", "USAspending awards"],
     "Rules and decisions": ["Regulations.gov weekly", "OIRA meetings", "Board decisions this week"],
@@ -55,7 +54,7 @@ def feed_ok(path: Path):
 
 def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
-    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "fr-ai", "congress-ai", "congress-workforce",
+    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "short", "usajobs-oddities", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "fr-ai", "congress-ai", "congress-workforce",
                                   "congress-permitting", "congress-nuclear", "fr-permitting", "fr-nuclear", "fr-workforce", "privacy", "fr-privacy", "fr-pra"])
     # an issue's Congress and Federal Register emails share one tag; slugs (and so URLs) are unchanged
     two = {t.tag: [(s.slug, s.label) for s in t.sources] for t in TOPICS if len(t.sources) > 1}
@@ -205,17 +204,17 @@ def test_reads_pipeline_front_matter_exactly(tmp_path):
 
 def test_editions_newest_first_across_folders(tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
-    write(a, "weird", "2026-11-09", "W 9", "b", "2026-11-16T15:00:00Z")
-    write(a, "weird", "2026-11-23", "W 23", "b", "2026-11-30T15:00:00Z")
-    write(a, "weird", "2026-11-16", "W 16", "b", "2026-11-23T15:00:00Z")
+    write(a, "usajobs-oddities", "2026-11-09", "W 9", "b", "2026-11-16T15:00:00Z")
+    write(a, "usajobs-oddities", "2026-11-23", "W 23", "b", "2026-11-30T15:00:00Z")
+    write(a, "usajobs-oddities", "2026-11-16", "W 16", "b", "2026-11-23T15:00:00Z")
     write(b, "pra", "2026-11-16", "P 16", "b", "2026-11-23T16:00:00Z")
     out = site(tmp_path, a, b)
-    page = (out / "weird/index.html").read_text()
+    page = (out / "usajobs-oddities/index.html").read_text()
     assert page.index("W 23") < page.index("W 16") < page.index("W 9")
-    assert [e.title for e in feed_ok(out / "weird/feed.xml").entries] == ["W 23", "W 16", "W 9"]
+    assert [e.title for e in feed_ok(out / "usajobs-oddities/feed.xml").entries] == ["W 23", "W 16", "W 9"]
     assert [e.title for e in feed_ok(out / "feed.xml").entries] == ["W 23", "P 16", "W 16", "W 9"]
     # prev/next on an edition page
-    mid = (out / "weird/2026-11-16/index.html").read_text()
+    mid = (out / "usajobs-oddities/2026-11-16/index.html").read_text()
     assert 'href="../2026-11-09/">← Previous' in mid and 'href="../2026-11-23/">Next' in mid
     assert "No editions yet." in (out / "spc/index.html").read_text()
     assert check_site.check_internal(out) == []
@@ -226,21 +225,21 @@ def test_escaping_and_absolute_links(tmp_path):
     body = ("Hi <script>alert(1)</script> & <b>bold</b> <img src=x onerror=alert(2)>\n\n"
             "[bad](javascript:alert(3)) [rel](../other) [root](/x) [ok](https://www.usajobs.gov/job/1)\n\n"
             "![pic](img.png)\n")
-    write(posts, "edits", "2026-11-16", 'Subj <i>&"x"', body, "2026-11-23T15:02:11Z")
+    write(posts, "usajobs-oddities", "2026-11-16", 'Subj <i>&"x"', body, "2026-11-23T15:02:11Z")
     out = site(tmp_path, posts)
-    page = (out / "edits/2026-11-16/index.html").read_text()
+    page = (out / "usajobs-oddities/2026-11-16/index.html").read_text()
     assert "<script>alert" not in page and "&lt;script&gt;alert(1)&lt;/script&gt;" in page
     assert "<b>bold" not in page and "<img src=x" not in page
     assert "javascript:" not in page.split("<article")[1].split("</article>")[0].replace("[bad](javascript:", "")
     assert 'href="javascript:' not in page
     assert "<h1>Subj &lt;i&gt;&amp;&quot;x&quot;</h1>" in page
-    assert 'href="https://data-stories.abigailhaddad.com/edits/other"' in page
+    assert 'href="https://data-stories.abigailhaddad.com/usajobs-oddities/other"' in page
     assert 'href="https://data-stories.abigailhaddad.com/x"' in page
-    assert 'src="https://data-stories.abigailhaddad.com/edits/2026-11-16/img.png"' in page
-    d = feed_ok(out / "edits/feed.xml")
+    assert 'src="https://data-stories.abigailhaddad.com/usajobs-oddities/2026-11-16/img.png"' in page
+    d = feed_ok(out / "usajobs-oddities/feed.xml")
     assert d.entries[0].title == 'Subj <i>&"x"'
-    assert d.entries[0].link == "https://data-stories.abigailhaddad.com/edits/2026-11-16/"
-    desc = ET.parse(out / "edits/feed.xml").getroot().find("channel/item/description").text
+    assert d.entries[0].link == "https://data-stories.abigailhaddad.com/usajobs-oddities/2026-11-16/"
+    desc = ET.parse(out / "usajobs-oddities/feed.xml").getroot().find("channel/item/description").text
     assert "&lt;script&gt;" in desc and "<script" not in desc
     assert check_site.check_internal(out) == []
 
@@ -338,7 +337,7 @@ def test_unsent_edition_shows_its_week_not_sent(tmp_path):
               "Body.",
               "2026-11-28T15:00:00Z")
     p.write_text(p.read_text().replace("sent_at: 2026-11-28T15:00:00Z\n", "sent_at: 2026-11-28T15:00:00Z\nexample: true\n"))
-    write(posts, "weird", "2026-11-16", "W 16", "b", "2026-11-23T15:00:00Z")
+    write(posts, "usajobs-oddities", "2026-11-16", "W 16", "b", "2026-11-23T15:00:00Z")
     out = site(tmp_path, posts)
     topic = (out / "fr-ai/index.html").read_text()
     edition = (out / "fr-ai/2026-11-16/index.html").read_text()
@@ -346,7 +345,7 @@ def test_unsent_edition_shows_its_week_not_sent(tmp_path):
     assert "· Week of Nov 16–22</p>" in edition
     for page in (topic, edition):
         assert "Example edition" not in page and "Sent November 28" not in page
-    assert "Sent November 23, 2026" in (out / "weird/index.html").read_text()   # other topics unchanged
+    assert "Sent November 23, 2026" in (out / "usajobs-oddities/index.html").read_text()   # other topics unchanged
 
 
 def test_example_flag_must_be_true_or_false(tmp_path):

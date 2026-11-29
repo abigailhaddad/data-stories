@@ -240,25 +240,12 @@ topics:
     slug: short
     repo: abigailhaddad/usajobs-weekly
 
-  - tag: Weird jobs
+  - tag: USAJobs oddities
     group: workforce
     description: >-
-      Job postings in occupations that had fewer than 10 postings on USAJobs in the past year.
-    slug: weird
-    repo: abigailhaddad/usajobs-weekly
-
-  - tag: Worst-edited job postings
-    group: workforce
-    description: >-
-      The job postings with the most copyediting errors, with each error quoted.
-    slug: edits
-    repo: abigailhaddad/usajobs-weekly
-
-  - tag: Still Not Plain Language Job Titles
-    group: workforce
-    description: >-
-      The week's least plain-language federal job titles, and what they'd be in plain language.
-    slug: titles
+      Job postings in rarely posted occupations, the least plain-language job titles, and the postings with the most
+      copyediting errors.
+    slug: usajobs-oddities
     repo: abigailhaddad/usajobs-weekly
 
   # ---------- contracts ----------
