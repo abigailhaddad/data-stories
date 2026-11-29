@@ -9,18 +9,28 @@ import feedparser
 import pytest
 
 from data_stories import build as B
-from data_stories.topics import HOSTED, TOPICS
+from data_stories import topics as T
+from data_stories.topics import GROUPS as SITE_GROUPS, HOSTED, TOPICS
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import check_site  # noqa: E402
 
-TAGS = [
-    "J&A digest", "RFP Watch", "OPM data releases", "Regulations.gov weekly", "OTA Watch", "Senior tech jobs",
-    "Schedule Policy/Career jobs", "Weird jobs", "Blink-and-you-missed-it jobs", "Still Not Plain Language Job Titles", "Worst-edited job postings",
-    "Jones Act", "Paperwork Reduction Act", "EEOC decisions", "Federal union contracts",
-    "OIRA meetings", "USAspending awards", "DoD contract announcements", "Board decisions this week", "Federal budget execution (SF-133)",
-    "AI news in the Federal Register", "AI news in Congress", "Federal workforce in Congress",
-]
+GROUPS = {
+    "Issues in Congress and the Federal Register": [
+        "AI: Congress", "AI: Federal Register", "Federal workforce: Congress", "Federal workforce: Federal Register",
+        "Nuclear energy: Congress", "Nuclear energy: Federal Register", "Permitting reform: Congress",
+        "Permitting reform: Federal Register", "Jones Act: Congress", "Paperwork Reduction Act: Congress",
+        "Privacy Act: Congress"],
+    "Federal jobs and workforce": [
+        "OPM data releases", "Federal union contracts", "EEOC decisions", "Senior tech jobs",
+        "Schedule Policy/Career jobs", "Blink-and-you-missed-it jobs", "Weird jobs", "Worst-edited job postings",
+        "Still Not Plain Language Job Titles"],
+    "Contracts and spending": [
+        "J&A digest", "RFP Watch", "OTA Watch", "DoD contract announcements", "USAspending awards",
+        "Federal budget execution (SF-133)"],
+    "Rules and decisions": ["Regulations.gov weekly", "OIRA meetings", "Board decisions this week"],
+}
+TAGS = [t for tags in GROUPS.values() for t in tags]
 
 
 def write(root: Path, slug: str, week: str, subject: str, body: str, sent_at: str, topic: str | None = None) -> Path:
@@ -48,11 +58,60 @@ def feed_ok(path: Path):
 
 def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
-    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "sf133", "fr-ai", "congress-ai", "congress-workforce"])
+    assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "sf133", "fr-ai", "congress-ai", "congress-workforce",
+                                  "congress-permitting", "congress-nuclear", "fr-permitting", "fr-nuclear", "fr-workforce", "privacy"])
+    # renamed tags kept their slugs, so URLs don't change
+    assert {s: HOSTED[s].tag for s in ("congress-ai", "fr-ai", "congress-workforce", "jones-act", "pra")} == {
+        "congress-ai": "AI: Congress", "fr-ai": "AI: Federal Register", "congress-workforce": "Federal workforce: Congress",
+        "jones-act": "Jones Act: Congress", "pra": "Paperwork Reduction Act: Congress"}
     assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly", "usaspending": "monthly", "sf133": "monthly"}
     for t in TOPICS:
         assert t.hosted != bool(t.site), t.tag
         assert t.description
+
+
+def test_groups_in_order():
+    assert {g.heading: [t.tag for t in TOPICS if t.group == g.id] for g in SITE_GROUPS} == GROUPS
+    assert [g.heading for g in SITE_GROUPS] == list(GROUPS)
+
+
+def _data(**changes):
+    import yaml
+    d = yaml.safe_load(T.SITE_YAML.read_text(encoding="utf-8"))
+    for i, v in changes.items():
+        d["topics"][int(i.removeprefix("t"))].update(v)
+    return d
+
+
+@pytest.mark.parametrize("change,msg", [
+    ({"t0": {"group": None}}, "has no group"),
+    ({"t0": {"group": "nope"}}, "names group 'nope'"),
+    ({"t0": {"group": "rules"}}, "comes after a topic in a later group"),
+])
+def test_bad_group_stops_the_build(change, msg):
+    with pytest.raises(ValueError, match=re.escape(msg)):
+        T.load(_data(**change))
+    d = _data()
+    d["topics"][0].pop("group")
+    with pytest.raises(ValueError, match="has no group"):
+        T.load(d)
+    d = _data()
+    d["groups"].append({"id": "empty", "heading": "Empty"})
+    with pytest.raises(ValueError, match="group 'empty' has no topics"):
+        T.load(d)
+
+
+def test_home_page_groups_form_and_cards_the_same_way(tmp_path):
+    home = (site(tmp_path) / "index.html").read_text()
+    form = home.split('id="subscribe"')[1].split("</form>")[0]
+    cards = home.split('id="topics"')[1]
+    legends = [html.unescape(x) for x in re.findall(r'<fieldset class="group"><legend>([^<]*)</legend>', form)]
+    headings = [html.unescape(x) for x in re.findall(r'<h3 id="[^"]*">([^<]*)</h3>', cards)]
+    assert legends == headings == list(GROUPS)
+    for chunk, (heading, tags) in zip(form.split('<fieldset class="group">')[1:], GROUPS.items()):
+        assert [html.unescape(b) for b in re.findall(r'name="tag" value="([^"]*)"', chunk)] == tags, heading
+    for chunk, (heading, tags) in zip(cards.split("<h3 ")[1:], GROUPS.items()):
+        assert [html.unescape(b) for b in re.findall(r'<h4><a href="[^"]*">([^<]*)</a></h4>', chunk)] == tags, heading
 
 
 def test_empty_site(tmp_path):
@@ -240,7 +299,7 @@ def test_monthly_topic_week_is_the_first_of_the_month(tmp_path):
 
 def test_unsent_edition_shows_its_week_not_sent(tmp_path):
     posts = tmp_path / "posts"
-    p = write(posts, "fr-ai", "2026-11-16", "AI news in the Federal Register: week of Nov 16",
+    p = write(posts, "fr-ai", "2026-11-16", "AI: Federal Register: week of Nov 16",
               "Body.",
               "2026-11-28T15:00:00Z")
     p.write_text(p.read_text().replace("sent_at: 2026-11-28T15:00:00Z\n", "sent_at: 2026-11-28T15:00:00Z\nexample: true\n"))

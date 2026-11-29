@@ -5,7 +5,8 @@
 Reads posts/<slug>/<YYYY-MM-DD>.md from each --posts folder (each file: front matter, then the email body in
 Markdown exactly as sent) and writes, all paths lowercase:
 
-    index.html                    what the list is, a card per topic, sign-up form with a checkbox per topic
+    index.html                    what the list is, sign-up form with a checkbox per topic and a card per topic,
+                                  both under site.yaml's group headings
     <slug>/index.html             one hosted topic's editions, newest first
     <slug>/<week>/index.html      one edition
     <slug>/feed.xml               RSS 2.0 per hosted topic (valid and empty until the first edition)
@@ -33,7 +34,7 @@ from zoneinfo import ZoneInfo
 
 from markdown_it import MarkdownIt
 
-from .topics import COPY, HOSTED, TOPICS, Topic
+from .topics import COPY, GROUPS, HOSTED, TOPICS, Group, Topic
 
 SITE_URL = "https://data-stories.abigailhaddad.com"
 TITLE = "Federal Data Stories"
@@ -270,14 +271,20 @@ def topic_href(t: Topic, root: str) -> str:
     return f"{root}{t.slug}/" if t.hosted else t.site
 
 
+def group_topics(g: Group) -> list[Topic]:
+    return [t for t in TOPICS if t.group == g.id]
+
+
 def multi_signup_form(root: str) -> str:
-    boxes = "\n".join(
-        f'<li><label><input type="checkbox" name="tag" value="{e(t.tag)}"> {e(t.tag)}</label></li>' for t in TOPICS)
+    groups = "\n".join(
+        f'<fieldset class="group"><legend>{e(g.heading)}</legend>\n<ul class="boxes">\n'
+        + "\n".join(f'<li><label><input type="checkbox" name="tag" value="{e(t.tag)}"> {e(t.tag)}</label></li>'
+                    for t in group_topics(g))
+        + "\n</ul></fieldset>" for g in GROUPS)
     return f"""<form class="signup topics" id="subscribe" action="{SUBSCRIBE_FORM_URL}" method="post">
 <fieldset><legend>{copy('pick_legend')}</legend>
-<ul class="boxes">
-{boxes}
-</ul></fieldset>
+{groups}
+</fieldset>
 <label for="bd-email">Email address</label>
 <input type="email" name="email" id="bd-email" required autocomplete="email" placeholder="you@example.com">
 <input type="hidden" name="embed" value="1">
@@ -310,20 +317,20 @@ def card(t: Topic, posts: list[Post]) -> str:
             links.append(f'<a href="{e(t.feed)}">RSS</a>')
         links += [f'<a href="{e(u)}">{e(x)}</a>' for x, u in t.extra]
         status = ""
-    return (f'<li class="card"><h3><a href="{e(topic_href(t, ""))}">{e(t.tag)}</a></h3>\n'
+    return (f'<li class="card"><h4><a href="{e(topic_href(t, ""))}">{e(t.tag)}</a></h4>\n'
             f'<p>{e(t.description)}</p>\n{status}\n<p class="links">{" · ".join(links)}</p></li>')
 
 
 def home_page(by_topic: dict[str, list[Post]]) -> str:
-    cards = "\n".join(card(t, by_topic.get(t.slug, [])) for t in TOPICS)
+    cards = "\n".join(
+        f'<h3 id="{e(g.id)}">{e(g.heading)}</h3>\n<ul class="cards">\n'
+        + "\n".join(card(t, by_topic.get(t.slug, [])) for t in group_topics(g)) + "\n</ul>" for g in GROUPS)
     body = f"""<h1>{e(TITLE)}</h1>
 <p>{copy("intro")}</p>
 {multi_signup_form("")}
 <h2 id="topics">Topics</h2>
 <p class="note">{copy("topics_note")}</p>
-<ul class="cards">
-{cards}
-</ul>"""
+{cards}"""
     return page(TITLE, body, depth=0)
 
 
@@ -445,7 +452,8 @@ nav a{margin-right:1rem;color:var(--muted)}
 a{color:var(--accent);overflow-wrap:anywhere}
 h1{font-size:1.6rem;line-height:1.25;margin:1.5rem 0 .75rem}
 h2{font-size:1.2rem;line-height:1.3;margin:2rem 0 .5rem}
-h3{font-size:1.05rem;margin:0 0 .25rem}
+h3{font-size:1.1rem;margin:1.75rem 0 .25rem}
+h4{font-size:1.05rem;margin:0 0 .25rem}
 .meta,.dateline,.note,.date,.empty{color:var(--muted)}
 .meta,.note{font-size:.95rem}
 .dateline{margin:1.5rem 0 0;font-size:.95rem}
@@ -456,8 +464,10 @@ form.signup input[type=email]{flex:1;min-width:12rem;padding:.4rem .5rem;font:in
 form.signup button{padding:.4rem .9rem;font:inherit;border:0;background:var(--accent);color:var(--bg);cursor:pointer}
 form.topics fieldset{border:0;margin:0;padding:0;flex-basis:100%}
 form.topics legend{font-weight:600;padding:0}
+form.topics fieldset.group{margin-top:.75rem}
+form.topics fieldset.group legend{font-weight:600;font-size:.95rem;color:var(--muted)}
 ul.boxes{list-style:none;margin:.25rem 0 0;padding:0;columns:2 14rem;column-gap:1.5rem}
-ul.boxes li{margin:.15rem 0;break-inside:avoid}
+ul.boxes li{margin:0;padding:.15rem 0;break-inside:avoid}
 ul.boxes label{font-weight:400}
 .note[hidden]{display:none}
 ul.cards{list-style:none;padding:0;margin:0}
