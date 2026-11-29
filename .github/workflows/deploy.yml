@@ -171,3 +171,22 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.42.0"
           command: pages deploy dist --project-name=data-stories --branch=main
+
+  # Opens an issue (or comments on the open one) when a deploy fails, for every trigger: each run here is a real
+  # deploy, with no dry-run mode. Copied from ota-watch, except that "cancelled" does not count: concurrency
+  # cancel-in-progress cancels a deploy whenever a newer one starts, which is not a failure.
+  notify:
+    needs: deploy
+    if: ${{ always() && needs.deploy.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment on issue on failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Hub deploy failed"
+          body="Run ${{ needs.deploy.result }} (${{ github.event_name }}): $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          num=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number')
+          if [ -n "$num" ]; then gh issue comment "$num" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
