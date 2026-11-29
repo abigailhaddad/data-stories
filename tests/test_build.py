@@ -20,7 +20,7 @@ GROUPS = {
         "AI news", "Federal workforce", "Nuclear energy", "Permitting reform", "Jones Act", "Paperwork Reduction Act",
         "Privacy Act"],
     "Federal jobs and workforce": [
-        "OPM data releases", "Federal union contracts", "EEOC decisions", "Senior tech jobs",
+        "EHRI data releases", "Federal union contracts", "EEOC decisions", "Senior tech jobs",
         "Schedule Policy/Career jobs", "Blink-and-you-missed-it jobs", "USAJobs oddities"],
     "Contracts and spending": [
         "J&A digest", "RFP Watch", "OTA Watch", "DoD contract announcements", "USAspending awards"],
@@ -311,7 +311,7 @@ def test_topic_page_has_how_section_and_missing_methods_stop_the_build(tmp_path)
 
 
 def test_monthly_topic_week_is_the_first_of_the_month(tmp_path):
-    """OPM data releases is monthly: week is the first of the release month, not a Monday."""
+    """EHRI data releases is monthly: week is the first of the release month, not a Monday."""
     root = tmp_path / "posts"
     write(root, "opm", "2026-09-01", "OPM data for September 2026", "body", "2026-11-05T17:00:00Z")   # a Tuesday
     write(root, "opm", "2026-08-01", "OPM data for August 2026", "body", "2026-10-08T17:00:00Z")      # a Saturday

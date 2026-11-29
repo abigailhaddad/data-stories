@@ -29,9 +29,6 @@
 
 copy:
   meta_description: Emails built from public federal data. Pick your topics.
-  intro: >-
-    Emails built from public federal data. Check the topics you want and you'll get only those. Every email has a
-    link to change your topics or unsubscribe.
   pick_legend: Pick your topics
   pick_one: Pick at least one topic.
   topics_note: "Some topics have their own sites. The rest are archived here, with [one RSS feed]({root}feed.xml) for all of them."
@@ -179,7 +176,7 @@ topics:
             url: https://huggingface.co/datasets/abigailhaddad/federal-register
 
   # ---------- workforce ----------
-  - tag: OPM data releases
+  - tag: EHRI data releases
     group: workforce
     description: >-
       OPM's monthly workforce data (hires, departures, headcount) and which agencies changed most. Sent when OPM

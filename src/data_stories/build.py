@@ -337,7 +337,6 @@ def home_page(by_topic: dict[str, list[Post]]) -> str:
         f'<h3 id="{e(g.id)}">{e(g.heading)}</h3>\n<ul class="cards">\n'
         + "\n".join(card(t, by_topic) for t in group_topics(g)) + "\n</ul>" for g in GROUPS)
     body = f"""<h1>{e(TITLE)}</h1>
-<p>{copy("intro")}</p>
 {multi_signup_form("")}
 <h2 id="topics">Topics</h2>
 <p class="note">{copy("topics_note")}</p>
