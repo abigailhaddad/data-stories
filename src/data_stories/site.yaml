@@ -24,7 +24,8 @@
 # Removed topics stay in git history (e.g. Baffling RFP of the Week, off 2026-11-28; its Buttondown tag remains).
 # Renamed tags keep their slugs, so URLs don't change. 2026-11-29: "AI news in Congress" and "AI news in the Federal
 # Register" became one tag, "AI news" (slugs congress-ai and fr-ai); "Federal workforce in Congress" became
-# "Federal workforce" (congress-workforce, plus fr-workforce).
+# "Federal workforce" (congress-workforce, plus fr-workforce). Privacy Act gained a Federal Register source
+# (fr-privacy) the same day.
 
 copy:
   meta_description: Emails built from public federal data. Pick your topics.
@@ -152,10 +153,20 @@ topics:
   - tag: Privacy Act
     group: issues
     description: >-
-      New Privacy Act bills, actions and Congressional Record mentions, from the legislative
-      issue tracker. Sent only in weeks when something happens.
-    slug: privacy
-    repo: abigailhaddad/tracker-weekly
+      In Congress: new Privacy Act bills, actions and Congressional Record mentions, from the 
+      legislative issue tracker. In the Federal Register: system of records notices, computer matching programs and
+      Privacy Act rules, each with a sentence on what it does. Two separate emails, each sent only in weeks when
+      something happens.
+    sources:
+      - label: in_congress
+        slug: privacy
+        repo: abigailhaddad/tracker-weekly
+      - label: in_federal_register
+        slug: fr-privacy
+        repo: abigailhaddad/federal-register
+        links:
+          - text: Data
+            url: https://huggingface.co/datasets/abigailhaddad/federal-register
 
   # ---------- workforce ----------
   - tag: OPM data releases

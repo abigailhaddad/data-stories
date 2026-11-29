@@ -57,14 +57,14 @@ def feed_ok(path: Path):
 def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
     assert sorted(HOSTED) == sorted(["senior-tech", "spc", "weird", "short", "titles", "edits", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "sf133", "fr-ai", "congress-ai", "congress-workforce",
-                                  "congress-permitting", "congress-nuclear", "fr-permitting", "fr-nuclear", "fr-workforce", "privacy"])
+                                  "congress-permitting", "congress-nuclear", "fr-permitting", "fr-nuclear", "fr-workforce", "privacy", "fr-privacy"])
     # an issue's Congress and Federal Register emails share one tag; slugs (and so URLs) are unchanged
     two = {t.tag: [(s.slug, s.label) for s in t.sources] for t in TOPICS if len(t.sources) > 1}
     assert two == {tag: [(c, "in_congress"), (f, "in_federal_register")] for tag, c, f in [
         ("AI news", "congress-ai", "fr-ai"), ("Federal workforce", "congress-workforce", "fr-workforce"),
-        ("Nuclear energy", "congress-nuclear", "fr-nuclear"), ("Permitting reform", "congress-permitting", "fr-permitting")]}
-    assert {s: HOSTED[s].tag for s in ("jones-act", "pra", "privacy")} == {
-        "jones-act": "Jones Act", "pra": "Paperwork Reduction Act", "privacy": "Privacy Act"}
+        ("Nuclear energy", "congress-nuclear", "fr-nuclear"), ("Permitting reform", "congress-permitting", "fr-permitting"),
+        ("Privacy Act", "privacy", "fr-privacy")]}
+    assert {s: HOSTED[s].tag for s in ("jones-act", "pra")} == {"jones-act": "Jones Act", "pra": "Paperwork Reduction Act"}
     assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly", "usaspending": "monthly", "sf133": "monthly"}
     for t in TOPICS:
         assert t.hosted != bool(t.site), t.tag
