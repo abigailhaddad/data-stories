@@ -175,14 +175,15 @@ topics:
           - text: Data
             url: https://huggingface.co/datasets/abigailhaddad/federal-register
 
-  - tag: Government transparency and ethics
+  - tag: Transparency, ethics and congressional capacity
     group: issues
     description: >-
-      In Congress: bills, hearings and floor speeches on FOIA, federal records, classification, whistleblowers,
-      inspectors general, ethics and stock trading by officials, lobbying and foreign-agent disclosure, and
-      campaign-finance disclosure. In the Federal Register: FOIA rules and notices, records schedules,
-      declassification, inspectors general, executive branch ethics rules and campaign-finance disclosure, each with
-      a sentence on what it does. Two separate emails, each sent only in weeks when something happens.
+      In Congress: bills, hearings, floor speeches, CRS reports, GAO legal decisions and ethics committee actions on
+      FOIA, federal records, whistleblowers, inspectors general, ethics and stock trading by officials, lobbying and
+      campaign-finance disclosure, and Congress's own capacity: its rules, staff, budget, support agencies, oversight
+      powers and the power of the purse. In the Federal Register: FOIA rules, records schedules, executive branch
+      ethics rules, impoundment messages and executive actions on congressional oversight, each with a sentence on
+      what it does. Two separate emails, each sent only in weeks when something happens.
     sources:
       - label: in_congress
         slug: congress-transparency
@@ -193,16 +194,6 @@ topics:
         links:
           - text: Data
             url: https://huggingface.co/datasets/abigailhaddad/federal-register
-
-  - tag: Congressional capacity
-    group: issues
-    description: >-
-      Bills, hearings, floor speeches and CRS reports on Congress's own ability to govern: legislative branch
-      funding, member and staff pay and staffing, CRS, GAO, CBO and the other support agencies, House and Senate
-      rules and procedure, modernization, oversight tools, and the power of the purse. Sent only in weeks when
-      something happens.
-    slug: congress-capacity
-    repo: abigailhaddad/congress-ai-weekly
 
   # ---------- workforce ----------
   - tag: EHRI data releases

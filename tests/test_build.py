@@ -18,7 +18,7 @@ import check_site  # noqa: E402
 GROUPS = {
     "Issues in Congress and the Federal Register": [
         "AI news", "Federal workforce", "Nuclear energy", "Permitting reform", "Jones Act", "Paperwork Reduction Act",
-        "Privacy Act", "Government transparency and ethics", "Congressional capacity"],
+        "Privacy Act", "Transparency, ethics and congressional capacity"],
     "Federal jobs and workforce": [
         "EHRI data releases", "Federal union contracts", "EEOC decisions", "Senior tech jobs",
         "Schedule Policy/Career jobs", "Blink-and-you-missed-it jobs", "USAJobs oddities"],
@@ -56,14 +56,14 @@ def test_topics_match_buttondown_tags():
     assert [t.tag for t in TOPICS] == TAGS
     assert sorted(HOSTED) == sorted(["senior-tech", "spc", "short", "usajobs-oddities", "jones-act", "pra", "opm", "eeoc", "cba", "oira", "usaspending", "dod", "boards", "fr-ai", "congress-ai", "congress-workforce",
                                   "congress-permitting", "congress-nuclear", "fr-permitting", "fr-nuclear", "fr-workforce", "privacy", "fr-privacy", "fr-pra",
-                                  "congress-transparency", "fr-transparency", "congress-capacity"])
+                                  "congress-transparency", "fr-transparency"])
     # an issue's Congress and Federal Register emails share one tag; slugs (and so URLs) are unchanged
     two = {t.tag: [(s.slug, s.label) for s in t.sources] for t in TOPICS if len(t.sources) > 1}
     assert two == {tag: [(c, "in_congress"), (f, "in_federal_register")] for tag, c, f in [
         ("AI news", "congress-ai", "fr-ai"), ("Federal workforce", "congress-workforce", "fr-workforce"),
         ("Nuclear energy", "congress-nuclear", "fr-nuclear"), ("Permitting reform", "congress-permitting", "fr-permitting"),
         ("Paperwork Reduction Act", "pra", "fr-pra"), ("Privacy Act", "privacy", "fr-privacy"),
-        ("Government transparency and ethics", "congress-transparency", "fr-transparency")]}
+        ("Transparency, ethics and congressional capacity", "congress-transparency", "fr-transparency")]}
     assert HOSTED["jones-act"].tag == "Jones Act" and not HOSTED["jones-act"].label
     assert {s: t.cadence for s, t in HOSTED.items() if t.cadence != "weekly"} == {"opm": "monthly", "usaspending": "monthly"}
     for t in TOPICS:
