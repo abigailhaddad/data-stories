@@ -154,6 +154,9 @@ def edition_label(p: Post) -> str:
         return f"Sent {sent_label(p.sent_at)}"
     if p.topic.cadence == "monthly":
         return f"{p.week:%B %Y}"
+    if p.topic.period_from_subject and ": " in p.subject:
+        rest = p.subject.split(": ", 1)[1].strip()
+        return rest[:1].upper() + rest[1:]
     end = p.week + dt.timedelta(days=6)
     span = f"{p.week:%b} {p.week.day}–{end.day}" if end.month == p.week.month else f"{p.week:%b} {p.week.day}–{end:%b} {end.day}"
     return f"Week of {span}"

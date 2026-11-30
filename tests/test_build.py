@@ -357,3 +357,11 @@ def test_example_flag_must_be_true_or_false(tmp_path):
     import pytest
     with pytest.raises(SystemExit):
         B.load_posts([posts])
+
+
+def test_boards_example_period_comes_from_its_subject():
+    # 2026-11-30: boards' window ends on a Friday; "Week of Nov 23–29" on the page contradicted "week ending Nov 27"
+    import datetime as dt
+    p = B.Post(HOSTED["boards"], dt.date(2026, 11, 23), "Board decisions: week ending Nov 27",
+               dt.datetime(2026, 11, 28, tzinfo=dt.timezone.utc), "x\n", "x.md", example=True)
+    assert B.edition_label(p) == "Week ending Nov 27"

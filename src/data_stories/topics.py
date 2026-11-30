@@ -32,6 +32,8 @@ class Source:
     label: str = ""                  # a COPY key naming the source; set only when the topic has more than one source
     extra: tuple[tuple[str, str], ...] = ()   # other links: (text, url)
     cadence: str = "weekly"          # "weekly": week is a Monday; "monthly": week is the 1st of the month
+    period_from_subject: bool = False  # an example's period label is the subject's text after ": " (boards: its
+                                       # window ends on a Friday, so "Week of <Mon>–<Sun>" would be wrong)
 
     hosted = True
 
@@ -65,7 +67,8 @@ def _topic(d: dict) -> Topic:
                             cadence=s.get("cadence", "weekly")) for s in d["sources"])
         return Topic(tag, desc, group=d.get("group") or "", sources=srcs)
     if d.get("slug"):
-        src = Source(tag, desc, d["slug"], d["repo"], extra=_links(d), cadence=d.get("cadence", "weekly"))
+        src = Source(tag, desc, d["slug"], d["repo"], extra=_links(d), cadence=d.get("cadence", "weekly"),
+                     period_from_subject=bool(d.get("period_from_subject")))
         return Topic(tag, desc, group=d.get("group") or "", sources=(src,))
     return Topic(tag, desc, group=d.get("group") or "", site=d.get("site"), feed=d.get("feed"), extra=_links(d))
 
