@@ -40,7 +40,7 @@ copy:
   in_congress: In Congress
   in_federal_register: In the Federal Register
   # under the sign-up form on the page of one source of a topic with more than one
-  both_emails: This signs you up for both emails on this issue, the one on Congress and the one on the Federal Register.
+  both_emails: This signs you up for both emails on this topic, the one on Congress and the one on the Federal Register.
 
 groups:
   - id: issues
@@ -219,15 +219,15 @@ topics:
     links:
       - text: Data
         url: https://huggingface.co/datasets/abigailhaddad/opm-cba-agreements
-      - text: Archive
+      - text: Code
         url: https://github.com/abigailhaddad/opm-cba-archive
 
   # eeoc-digest is public; the deploy still reads it with its read-only deploy key (EEOC_DIGEST_DEPLOY_KEY).
   - tag: EEOC decisions
     group: workforce
     description: >-
-      Federal-sector EEOC appeals decisions where the Commission found discrimination or changed the outcome, with
-      a quote from each.
+      Federal-sector EEOC appeals decisions where the Commission found discrimination or changed the outcome, each
+      with a sentence on what it decided.
     slug: eeoc
     repo: abigailhaddad/eeoc-digest
     links:
@@ -316,7 +316,7 @@ topics:
   - tag: Regulations.gov weekly
     group: rules
     description: >-
-      The regulations.gov dockets getting the most comments this week, plus new dockets, sudden jumps and comment
+      The Regulations.gov dockets getting the most comments this week, plus new dockets, sudden jumps and comment
       periods about to close.
     site: https://reg-comments-weekly.abigailhaddad.com/
     feed: https://reg-comments-weekly.abigailhaddad.com/feed.xml

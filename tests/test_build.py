@@ -139,7 +139,7 @@ def test_two_source_topic(tmp_path):
             '<a href="https://huggingface.co/datasets/abigailhaddad/federal-register">Data</a></p>') in card
     cong = (out / "congress-ai/index.html").read_text()
     assert "<h1>AI news · In Congress</h1>" in cong and 'href="../fr-ai/">AI news · In the Federal Register</a>' in cong
-    assert '<input type="hidden" name="tag" value="AI news">' in cong and "both emails on this issue" in cong
+    assert '<input type="hidden" name="tag" value="AI news">' in cong and "both emails on this topic" in cong
     assert "both emails" not in (out / "jones-act/index.html").read_text()      # single-source topics: no note
     assert [e.title for e in feed_ok(out / "fr-ai/feed.xml").entries] == ["F 23", "F 16"]
     assert feed_ok(out / "congress-ai/feed.xml").feed.title == "Federal Data Stories: AI news · In Congress"
