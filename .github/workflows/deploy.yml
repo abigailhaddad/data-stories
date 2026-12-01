@@ -3,18 +3,16 @@ name: Build and deploy
 # Builds data-stories.abigailhaddad.com from the posts/ folders of the three public pipeline repos and deploys it to
 # Cloudflare Pages (project data-stories).
 #
-#   * schedule: daily, so a post committed by a pipeline appears within a day. The pipelines push with the
-#     built-in GITHUB_TOKEN, which cannot fire workflows in another repo, so this is the default path.
+#   * workflow_dispatch: the newsletter-cron Worker (abigailhaddad/topic-mail cron-trigger/) dispatches it daily at
+#     6:15 pm ET, so a post committed by a pipeline appears within a day. The pipelines push with the built-in
+#     GITHUB_TOKEN, which cannot fire workflows in another repo, so this is the default path. Also by hand.
 #   * repository_dispatch: any event type. A pipeline that wants its post up at once can send one
 #     (POST /repos/abigailhaddad/data-stories/dispatches {"event_type": "posts-updated"}) with a token that can
 #     write to this repo.
-#   * push to main: site code changes publish without waiting for the cron (Pages direct upload does not
+#   * push to main: site code changes publish without waiting for the daily run (Pages direct upload does not
 #     publish on push by itself).
-#   * workflow_dispatch: by hand.
 
 on:
-  schedule:
-    - cron: "15 23 * * *"
   workflow_dispatch:
   repository_dispatch:
   push:

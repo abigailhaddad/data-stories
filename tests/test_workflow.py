@@ -34,3 +34,9 @@ def test_notify_skips_success_and_a_deploy_cancelled_by_a_newer_one():
     assert WF["concurrency"]["cancel-in-progress"] is True
     for result in ["success", "cancelled", "skipped"]:
         assert not fires("schedule", result)
+
+
+def test_only_the_worker_starts_the_daily_deploy():
+    # GitHub's schedule ran hours late and only added a second, late run; the newsletter-cron Worker is the only clock.
+    assert set(WF[True]) == {"workflow_dispatch", "repository_dispatch", "push"}
+    assert WF[True]["push"] == {"branches": ["main"]}
