@@ -339,4 +339,4 @@ topics:
       Board.
     slug: boards
     repo: abigailhaddad/boards-weekly
-    period_from_subject: true   # its week ends on a Friday ("week ending Nov 27"), not Monday–Sunday
+    period_from_post: true   # its week ends on a Friday: the post's `period` ("Week ending Nov 27"), not Monday–Sunday

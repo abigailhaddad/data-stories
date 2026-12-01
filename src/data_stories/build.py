@@ -61,6 +61,7 @@ class Post:
     body: str
     source: str
     example: bool = False   # front matter `example: true`: an example edition, never emailed
+    period: str = ""        # front matter `period`: the week an edition covers, as its pipeline words it (boards)
 
     @property
     def path(self) -> str:
@@ -144,7 +145,7 @@ def read_post(path: Path) -> Post:
     if ex not in ("true", "false"):
         raise PostError(f"example must be true or false: {meta['example']!r}")
     return Post(topic, week, subject, parse_sent_at(meta["sent_at"]), body.strip("\n") + "\n", str(path),
-                example=ex == "true")
+                example=ex == "true", period=(meta.get("period") or "").strip())
 
 
 def edition_label(p: Post) -> str:
@@ -154,9 +155,8 @@ def edition_label(p: Post) -> str:
         return f"Sent {sent_label(p.sent_at)}"
     if p.topic.cadence == "monthly":
         return f"{p.week:%B %Y}"
-    if p.topic.period_from_subject and ": " in p.subject:
-        rest = p.subject.split(": ", 1)[1].strip()
-        return rest[:1].upper() + rest[1:]
+    if p.topic.period_from_post and p.period:
+        return p.period[:1].upper() + p.period[1:]
     end = p.week + dt.timedelta(days=6)
     span = f"{p.week:%b} {p.week.day}–{end.day}" if end.month == p.week.month else f"{p.week:%b} {p.week.day}–{end:%b} {end.day}"
     return f"Week of {span}"

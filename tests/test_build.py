@@ -359,9 +359,21 @@ def test_example_flag_must_be_true_or_false(tmp_path):
         B.load_posts([posts])
 
 
-def test_boards_example_period_comes_from_its_subject():
-    # 2026-11-30: boards' window ends on a Friday; "Week of Nov 23–29" on the page contradicted "week ending Nov 27"
+def test_boards_example_period_comes_from_its_post():
+    # 2026-11-30: boards' window ends on a Friday; "Week of Nov 23–29" on the page contradicted "week ending Nov 27".
+    # 2026-12-01: subjects have no date, so the period is the post's front-matter `period`, not the subject
     import datetime as dt
-    p = B.Post(HOSTED["boards"], dt.date(2026, 11, 23), "Board decisions: week ending Nov 27",
-               dt.datetime(2026, 11, 28, tzinfo=dt.timezone.utc), "x\n", "x.md", example=True)
+    p = B.Post(HOSTED["boards"], dt.date(2026, 11, 23), "Board decisions: Seantoya Hinton v. Department of Agriculture",
+               dt.datetime(2026, 11, 28, tzinfo=dt.timezone.utc), "x\n", "x.md", example=True,
+               period="Week ending Nov 27")
     assert B.edition_label(p) == "Week ending Nov 27"
+    no_period = B.Post(HOSTED["boards"], dt.date(2026, 11, 23), "Board decisions: X v. Y",
+                       dt.datetime(2026, 11, 28, tzinfo=dt.timezone.utc), "x\n", "x.md", example=True)
+    assert B.edition_label(no_period) == "Week of Nov 23–29"   # never the subject's text
+
+
+def test_post_period_is_read_from_front_matter(tmp_path):
+    p = write(tmp_path, "boards", "2026-11-23", "Board decisions: X v. Y", "b", "2026-11-28T15:00:00Z")
+    p.write_text(p.read_text().replace("sent_at: 2026-11-28T15:00:00Z\n",
+                                       'sent_at: 2026-11-28T15:00:00Z\nperiod: "Week ending Nov 27"\n'))
+    assert B.read_post(p).period == "Week ending Nov 27"
