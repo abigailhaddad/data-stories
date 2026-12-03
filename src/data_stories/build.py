@@ -13,6 +13,9 @@ Markdown exactly as sent) and writes, all paths lowercase:
     <slug>/feed.xml               RSS 2.0 per hosted topic (valid and empty until the first edition)
     feed.xml                      RSS 2.0, every hosted topic
     style.css, signup.js, 404.html, _headers, _redirects
+    preview/<name>/index.html     with --previews: one page per previews/<name>.md (front matter: title). Drafts to
+                                  show someone by link: noindex (meta tag and X-Robots-Tag header), and linked from
+                                  no other page or feed.
 
 A post that breaks the contract (unknown slug, topic that isn't the slug's Buttondown tag, week that isn't the
 file name (topic must be the tag of the topic that owns the slug), week that isn't a Monday (the 1st of a month for a monthly topic), bad sent_at, "[Example]" subject, duplicate week) stops the build with every problem
@@ -244,8 +247,10 @@ def sent_label(t: dt.datetime) -> str:
     return date_label(t.astimezone(EASTERN).date())
 
 
-def page(title: str, body: str, *, depth: int, description: str = "", feed: tuple[str, str] | None = None) -> str:
+def page(title: str, body: str, *, depth: int, description: str = "", feed: tuple[str, str] | None = None,
+         noindex: bool = False) -> str:
     root = "../" * depth
+    robots = '<meta name="robots" content="noindex, nofollow">\n' if noindex else ""
     feed_title, feed_href = feed or (f"{TITLE}: all hosted topics", f"{root}feed.xml")
     return f"""<!doctype html>
 <html lang="en">
@@ -255,7 +260,7 @@ def page(title: str, body: str, *, depth: int, description: str = "", feed: tupl
 <title>{e(title)}</title>
 <meta name="description" content="{e(description or COPY['meta_description'])}">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="{root}style.css">
+{robots}<link rel="stylesheet" href="{root}style.css">
 <link rel="alternate" type="application/rss+xml" title="{e(feed_title)}" href="{e(feed_href)}">
 </head>
 <body>
@@ -402,6 +407,40 @@ def edition_page(p: Post, newer: Post | None, older: Post | None) -> str:
                 feed=(f"{TITLE}: {source_name(t)}", "../feed.xml"))
 
 
+PREVIEW_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def load_previews(folder: Path) -> dict[str, tuple[str, str]]:
+    """previews/<name>.md -> {name: (title, Markdown body)}. A bad name or missing title stops the build."""
+    out, problems = {}, []
+    for f in sorted(Path(folder).glob("*.md")):
+        if f.name == "README.md":
+            continue
+        if not PREVIEW_NAME.match(f.stem):
+            problems.append(f"{f}: name must be lowercase letters, digits and hyphens")
+            continue
+        try:
+            meta, md = parse_front_matter(f.read_text(encoding="utf-8"))
+        except PostError as exc:
+            problems.append(f"{f}: {exc}")
+            continue
+        if not meta.get("title"):
+            problems.append(f"{f}: no title in the front matter")
+            continue
+        out[f.stem] = (meta["title"], md)
+    if problems:
+        raise SystemExit("bad preview files:\n" + "\n".join(problems))
+    return out
+
+
+def preview_page(name: str, title: str, md: str) -> str:
+    body = f"""<h1>{e(title)}</h1>
+<article class="edition">
+{render_markdown(md, f"{SITE_URL}/preview/{name}/")}
+</article>"""
+    return page(f"{title} · {TITLE}", body, depth=2, noindex=True)
+
+
 # ---------- RSS ----------
 
 def x(s) -> str:
@@ -455,6 +494,8 @@ HEADERS = """/*
   Content-Security-Policy: default-src 'self'; img-src 'self' https:; script-src 'self'; style-src 'self'; form-action https://buttondown.com; base-uri 'none'; frame-ancestors 'none'
 /*.xml
   Content-Type: application/rss+xml; charset=utf-8
+/preview/*
+  X-Robots-Tag: noindex, nofollow
 """
 
 CSS = """:root{--bg:#fbfbf8;--fg:#1d1d1f;--muted:#5f6368;--line:#e2e1da;--accent:#0f6b5c;--quote:#f1f1ec}
@@ -511,7 +552,8 @@ def not_found_page() -> str:
 
 # ---------- build ----------
 
-def build(posts: list[Post], out: Path, methods: dict[str, str] | None = None) -> list[str]:
+def build(posts: list[Post], out: Path, methods: dict[str, str] | None = None,
+          previews: dict[str, tuple[str, str]] | None = None) -> list[str]:
     out = Path(out)
     if out.name != "dist":
         raise SystemExit(f"refusing to wipe {out}: the output directory must be named dist")
@@ -533,6 +575,8 @@ def build(posts: list[Post], out: Path, methods: dict[str, str] | None = None) -
         for i, p in enumerate(ps):
             files[f"{p.path}index.html"] = edition_page(p, ps[i - 1] if i > 0 else None,
                                                         ps[i + 1] if i + 1 < len(ps) else None)
+    for name, (title, md) in (previews or {}).items():
+        files[f"preview/{name}/index.html"] = preview_page(name, title, md)
     for rel, text in files.items():
         if rel != rel.lower():
             raise SystemExit(f"path has uppercase letters (Cloudflare Pages is case-sensitive): {rel}")
@@ -548,12 +592,14 @@ def main(argv=None) -> int:
                     help="a posts/ folder holding <slug>/<YYYY-MM-DD>.md (repeatable)")
     ap.add_argument("--methods", type=Path, action="append", default=[],
                     help="a methods/ folder holding <slug>.md: how each topic is made (repeatable)")
+    ap.add_argument("--previews", type=Path, help="a folder of <name>.md drafts, each built to preview/<name>/ (noindex, unlinked)")
     ap.add_argument("--out", type=Path, default=Path("dist"))
     a = ap.parse_args(argv)
     posts, notes = load_posts(a.posts)
     for n in notes:
         print(n)
-    files = build(posts, a.out, load_methods(a.methods) if a.methods else None)
+    files = build(posts, a.out, load_methods(a.methods) if a.methods else None,
+                  load_previews(a.previews) if a.previews else None)
     counts = {s: sum(1 for p in posts if p.topic.slug == s) for s in HOSTED}
     print(f"{len(posts)} editions ({', '.join(f'{s} {n}' for s, n in counts.items())}); {len(files)} files in {a.out}")
     return 0
