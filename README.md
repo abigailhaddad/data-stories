@@ -12,6 +12,7 @@ The site for Federal Data Stories, an email list where subscribers pick topics: 
 - Text and topics: [`src/data_stories/site.yaml`](src/data_stories/site.yaml). Every topic's Buttondown tag, description and source, and the site's own sentences. [`scripts/sync_buttondown.py`](scripts/sync_buttondown.py) copies the descriptions to Buttondown.
 - Build: [`src/data_stories/build.py`](src/data_stories/build.py) reads each pipeline's `posts/` and `methods/` and writes the site; its docstring has the post format, and any post that breaks it stops the build.
 - Deploy: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) checks out each pipeline repo listed there and publishes to Cloudflare Pages.
+- Drafts to share by link: each [`previews/`](previews/)`<name>.md` (front matter `title`) is built to `/preview/<name>/`, marked noindex and linked from no other page or feed.
 - Link and feed checks: [`scripts/check_site.py`](scripts/check_site.py)
 
 ## Adding a topic

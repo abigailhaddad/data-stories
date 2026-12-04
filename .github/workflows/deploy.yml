@@ -138,6 +138,7 @@ jobs:
           --posts sources/boards-weekly/posts
           --posts sources/federal-register/posts
           --posts sources/congress-ai-weekly/posts
+          --previews previews
           --methods sources/usajobs-weekly/methods
           --methods sources/tracker-weekly/methods
           --methods sources/opm_ehri_data-1/methods

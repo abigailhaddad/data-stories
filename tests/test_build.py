@@ -377,3 +377,32 @@ def test_post_period_is_read_from_front_matter(tmp_path):
     p.write_text(p.read_text().replace("sent_at: 2026-11-28T15:00:00Z\n",
                                        'sent_at: 2026-11-28T15:00:00Z\nperiod: "Week ending Nov 27"\n'))
     assert B.read_post(p).period == "Week ending Nov 27"
+
+
+def test_previews_are_noindex_and_unlinked(tmp_path):
+    """previews/<name>.md -> preview/<name>/: a draft to share by link, kept out of search and off every other page."""
+    folder = tmp_path / "previews"
+    folder.mkdir()
+    (folder / "draft-layout.md").write_text('---\ntitle: "Draft layout"\n---\nSome **draft** text.\n', encoding="utf-8")
+    (folder / "README.md").write_text("not a preview\n", encoding="utf-8")
+    out = tmp_path / "dist"
+    files = B.build([], out, previews=B.load_previews(folder))
+    assert "preview/draft-layout/index.html" in files and not any("readme" in f for f in files)
+    page = (out / "preview/draft-layout/index.html").read_text()
+    assert '<meta name="robots" content="noindex, nofollow">' in page and "<strong>draft</strong>" in page
+    assert "/preview/*\n  X-Robots-Tag: noindex, nofollow" in (out / "_headers").read_text()
+    for f in list(out.rglob("*.html")) + list(out.rglob("*.xml")):
+        if "preview" not in f.parts:
+            assert "preview/" not in f.read_text(), f   # no page or feed links to a preview
+    other = (out / "index.html").read_text()
+    assert 'name="robots"' not in other
+
+
+def test_bad_preview_stops_the_build(tmp_path):
+    folder = tmp_path / "previews"
+    folder.mkdir()
+    (folder / "Bad Name.md").write_text('---\ntitle: "x"\n---\nx\n', encoding="utf-8")
+    (folder / "no-title.md").write_text("---\nother: x\n---\nx\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        B.load_previews(folder)
+    assert "Bad Name.md" in str(exc.value) and "no-title.md" in str(exc.value)
