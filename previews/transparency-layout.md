@@ -1,10 +1,6 @@
 ---
 title: "Draft layout: Transparency, ethics and congressional capacity"
 ---
-A draft layout for *Transparency, ethics and congressional capacity*: what's scheduled on the floor or in committee first, then what Congress did, then everything else, with one entry per subject. Below are two past weeks rebuilt in this layout from the published editions ([Nov 23](../../congress-transparency/2026-11-23/) and [Nov 16](../../congress-transparency/2026-11-16/)). Nothing here was emailed, and nothing was edited by hand: this is the generator's output.
-
-Some facts come from Congress.gov rather than the published editions: the sponsor, introduction date, recent actions and earlier passage of each bill scheduled for the floor. "Scheduled" items are as of when each edition was built (Nov 30 for the Nov 16 week, Dec 2 for the Nov 23 week).
-
 ## Week of Nov 23–29
 
 The Senate met only in pro forma sessions (Nov 24 and 27). The House met only briefly, with no votes (Nov 24 and 27). No committee met.
