@@ -216,6 +216,7 @@ topics:
       other edits, and changes to the archive's termination flags.
     slug: cba
     repo: abigailhaddad/opm-cba-archive
+    awaiting_first_send: true   # no edition sent yet (the repo has no posts/); delete this line when the first post lands
     links:
       - text: Data
         url: https://huggingface.co/datasets/abigailhaddad/opm-cba-agreements

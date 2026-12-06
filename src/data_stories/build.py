@@ -198,6 +198,33 @@ def load_posts(folders: list[Path]) -> tuple[list[Post], list[str]]:
     return posts, notes
 
 
+def source_problems(folders: list[Path], posts: list[Post]) -> list[str]:
+    """Every hosted source needs posts: a repo checked out without posts/ (renamed repo, wrong branch, a sparse
+    checkout of a missing path) would otherwise drop its editions from the archive and feeds with a green deploy.
+    A source marked awaiting_first_send in site.yaml is the one exception, and it must have none (remove the mark
+    when its first post lands)."""
+    counts: dict[str, int] = {}
+    for p in posts:
+        counts[p.topic.slug] = counts.get(p.topic.slug, 0) + 1
+    problems = []
+    for slug, src in HOSTED.items():
+        n = counts.get(slug, 0)
+        repo = src.repo.split("/")[-1]
+        folder = next((f for f in folders if f.parent.name == repo), None)
+        if src.awaiting_first_send:
+            if n:
+                problems.append(f"{slug}: has {n} posts, so remove awaiting_first_send from site.yaml")
+        elif n == 0:
+            if folder is None:
+                why = f"no --posts folder was given for its repo {src.repo}"
+            elif not folder.is_dir():
+                why = f"{folder} is missing (is {src.repo} checked out, with a posts/ folder?)"
+            else:
+                why = f"{folder / slug} has no posts"
+            problems.append(f"{slug}: {why}")
+    return problems
+
+
 def newest_first(posts: list[Post]) -> list[Post]:
     return sorted(posts, key=lambda p: (p.week, p.sent_at, p.topic.slug), reverse=True)
 
@@ -450,6 +477,8 @@ def x(s) -> str:
 
 
 def rss(title: str, link: str, description: str, self_url: str, posts: list[Post]) -> str:
+    """Examples are never emailed, so they stay out of feeds (they are on the site, marked as examples)."""
+    posts = [p for p in posts if not p.example]
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">', "<channel>",
            f"<title>{x(title)}</title>", f"<link>{x(link)}</link>", f"<description>{x(description)}</description>",
@@ -566,12 +595,12 @@ def build(posts: list[Post], out: Path, methods: dict[str, str] | None = None,
              "404.html": not_found_page(),
              "feed.xml": rss(f"{TITLE}: all hosted topics", SITE_URL + "/",
                              COPY["all_feed_description"],
-                             SITE_URL + "/feed.xml", newest_first(posts)[:ALL_FEED_ITEMS])}
+                             SITE_URL + "/feed.xml", newest_first([p for p in posts if not p.example])[:ALL_FEED_ITEMS])}
     for slug, t in HOSTED.items():
         ps = by_topic[slug]
         files[f"{slug}/index.html"] = topic_page(t, ps, (methods or {}).get(slug, ""))
         files[f"{slug}/feed.xml"] = rss(f"{TITLE}: {source_name(t)}", f"{SITE_URL}/{slug}/", t.description,
-                                        f"{SITE_URL}/{slug}/feed.xml", ps[:FEED_ITEMS])
+                                        f"{SITE_URL}/{slug}/feed.xml", [p for p in ps if not p.example][:FEED_ITEMS])
         for i, p in enumerate(ps):
             files[f"{p.path}index.html"] = edition_page(p, ps[i - 1] if i > 0 else None,
                                                         ps[i + 1] if i + 1 < len(ps) else None)
@@ -598,6 +627,10 @@ def main(argv=None) -> int:
     posts, notes = load_posts(a.posts)
     for n in notes:
         print(n)
+    problems = source_problems(a.posts, posts)
+    if problems:
+        raise SystemExit("Hosted topics with no posts (a missing repo or posts/ folder would otherwise deploy green "
+                         "with the editions gone):\n  " + "\n  ".join(problems))
     files = build(posts, a.out, load_methods(a.methods) if a.methods else None,
                   load_previews(a.previews) if a.previews else None)
     counts = {s: sum(1 for p in posts if p.topic.slug == s) for s in HOSTED}

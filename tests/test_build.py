@@ -1,6 +1,7 @@
 import html
 import json
 import re
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -406,3 +407,59 @@ def test_bad_preview_stops_the_build(tmp_path):
     with pytest.raises(SystemExit) as exc:
         B.load_previews(folder)
     assert "Bad Name.md" in str(exc.value) and "no-title.md" in str(exc.value)
+
+
+def test_examples_stay_out_of_every_feed_but_on_the_site(tmp_path):
+    root = tmp_path / "posts"
+    write(root, "pra", "2026-11-16", "Real", "b", "2026-11-23T14:00:00Z")
+    ex = write(root, "pra", "2026-11-23", "Example edition", "b", "2026-11-30T14:00:00Z")
+    ex.write_text(ex.read_text().replace("sent_at: 2026-11-30T14:00:00Z", "sent_at: 2026-11-30T14:00:00Z\nexample: true"))
+    out = site(tmp_path, root)
+    assert [e.title for e in feed_ok(out / "pra/feed.xml").entries] == ["Real"]
+    assert [e.title for e in feed_ok(out / "feed.xml").entries] == ["Real"]
+    assert "Example edition" in (out / "pra/index.html").read_text() or (out / "pra/2026-11-23/index.html").exists()
+
+
+def _every_source_has_a_post(tmp_path):
+    posts = []
+    for slug, src in HOSTED.items():
+        if src.awaiting_first_send:
+            continue
+        root = tmp_path / src.repo.split("/")[-1] / "posts"
+        write(root, slug, "2026-11-16" if src.cadence == "weekly" else "2026-11-01", "S", "b", "2026-11-23T14:00:00Z")
+    folders = sorted({tmp_path / s.repo.split("/")[-1] / "posts" for s in HOSTED.values()})
+    posts, _ = B.load_posts(folders)
+    return folders, posts
+
+
+def test_every_hosted_source_with_posts_passes(tmp_path):
+    folders, posts = _every_source_has_a_post(tmp_path)
+    assert B.source_problems(folders, posts) == []
+
+
+def test_a_source_repo_without_posts_fails_the_build(tmp_path):
+    folders, posts = _every_source_has_a_post(tmp_path)
+    shutil.rmtree(tmp_path / "dod" / "posts")
+    posts, notes = B.load_posts(folders)
+    assert any("no posts folder yet" in n for n in notes)            # load_posts alone only notes it
+    problems = B.source_problems(folders, posts)
+    assert len(problems) == 1 and problems[0].startswith("dod: ") and "is missing" in problems[0]
+    with pytest.raises(SystemExit, match="dod"):
+        B.main([x for f in folders for x in ("--posts", str(f))] + ["--out", str(tmp_path / "dist")])
+
+
+def test_a_source_with_an_empty_slug_folder_or_no_folder_given_fails(tmp_path):
+    folders, posts = _every_source_has_a_post(tmp_path)
+    without_boards = [p for p in posts if p.topic.slug != "boards"]
+    others = [f for f in folders if f.parent.name != "boards-weekly"]
+    assert "no --posts folder was given" in [m for m in B.source_problems(others, without_boards) if m.startswith("boards")][0]
+    msg = [m for m in B.source_problems(folders, without_boards) if m.startswith("boards")]
+    assert msg and "has no posts" in msg[0]
+
+
+def test_awaiting_first_send_is_the_only_exemption_and_must_have_no_posts(tmp_path):
+    assert [s for s, v in HOSTED.items() if v.awaiting_first_send] == ["cba"]
+    folders, posts = _every_source_has_a_post(tmp_path)
+    write(tmp_path / "opm-cba-archive" / "posts", "cba", "2026-11-16", "C", "b", "2026-11-23T14:00:00Z")
+    posts, _ = B.load_posts(folders)
+    assert any(m.startswith("cba: has 1 posts") for m in B.source_problems(folders, posts))
