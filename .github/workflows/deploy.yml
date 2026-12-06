@@ -18,9 +18,10 @@ on:
   push:
     branches: [main]
 
+# A newer deploy waits instead of cancelling the running one: notify.yml counts a cancelled run as a failure.
 concurrency:
   group: pages-deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -161,21 +162,15 @@ jobs:
           wranglerVersion: "4.42.0"
           command: pages deploy dist --project-name=data-stories --branch=main
 
-  # Opens an issue (or comments on the open one) when a deploy fails, for every trigger: each run here is a real
-  # deploy, with no dry-run mode. Copied from ota-watch, except that "cancelled" does not count: concurrency
-  # cancel-in-progress cancels a deploy whenever a newer one starts, which is not a failure.
+  # Opens an issue (or comments on the open one) when a deploy fails or is cancelled, for every trigger: each run
+  # here is a real deploy, with no dry-run mode. topic-mail's reusable notify.yml, pinned by commit.
   notify:
     needs: deploy
-    if: ${{ always() && needs.deploy.result == 'failure' }}
-    runs-on: ubuntu-latest
+    if: always()
+    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@15335284bae4b61bf3212f8d4fb349de39259eed
     permissions:
       issues: write
-    steps:
-      - name: Open or comment on issue on failure
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          title="Hub deploy failed"
-          body="Run ${{ needs.deploy.result }} (${{ github.event_name }}): $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          num=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number')
-          if [ -n "$num" ]; then gh issue comment "$num" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
+    with:
+      result: ${{ needs.deploy.result }}
+      title: Hub deploy failed
+      show_event: true

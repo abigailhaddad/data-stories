@@ -32,6 +32,8 @@ class Source:
     label: str = ""                  # a COPY key naming the source; set only when the topic has more than one source
     extra: tuple[tuple[str, str], ...] = ()   # other links: (text, url)
     cadence: str = "weekly"          # "weekly": week is a Monday; "monthly": week is the 1st of the month
+    awaiting_first_send: bool = False  # site.yaml `awaiting_first_send: true`: no edition has been sent yet, so its
+                                     # repo may have no posts/<slug>/. Without it, a source with no posts fails the build.
     period_from_post: bool = False   # an example's period label is the post's front-matter `period` (boards: its
                                      # window ends on a Friday, so "Week of <Mon>–<Sun>" would be wrong)
 
@@ -64,11 +66,13 @@ def _topic(d: dict) -> Topic:
     tag, desc = d["tag"], d["description"]
     if "sources" in d:
         srcs = tuple(Source(tag, desc, s["slug"], s["repo"], label=s.get("label") or "", extra=_links(s),
-                            cadence=s.get("cadence", "weekly")) for s in d["sources"])
+                            cadence=s.get("cadence", "weekly"),
+                            awaiting_first_send=bool(s.get("awaiting_first_send"))) for s in d["sources"])
         return Topic(tag, desc, group=d.get("group") or "", sources=srcs)
     if d.get("slug"):
         src = Source(tag, desc, d["slug"], d["repo"], extra=_links(d), cadence=d.get("cadence", "weekly"),
-                     period_from_post=bool(d.get("period_from_post")))
+                     period_from_post=bool(d.get("period_from_post")),
+                     awaiting_first_send=bool(d.get("awaiting_first_send")))
         return Topic(tag, desc, group=d.get("group") or "", sources=(src,))
     return Topic(tag, desc, group=d.get("group") or "", site=d.get("site"), feed=d.get("feed"), extra=_links(d))
 
