@@ -280,6 +280,13 @@ topics:
     site: https://woah-jas.abigailhaddad.com/
     feed: https://woah-jas.abigailhaddad.com/feed.xml
 
+  - tag: "FAR overhaul and acquisition rules"
+    group: contracts
+    description: >-
+      The FAR overhaul and other federal acquisition news each week: a headline and a link for each.
+    site: https://far-overhaul.abigailhaddad.com/
+    feed: https://far-overhaul.abigailhaddad.com/feed.xml
+
   - tag: RFP Watch
     group: contracts
     description: >-
@@ -319,6 +326,13 @@ topics:
     links:
       - text: Data
         url: https://huggingface.co/datasets/abigailhaddad/usaspending-bulk-awards
+
+  - tag: "OMB what's what"
+    group: rules
+    description: >-
+      New OMB statements, memos, bulletins and rules each week: a headline and a link for each.
+    site: https://omb-whats-what.abigailhaddad.com/
+    feed: https://omb-whats-what.abigailhaddad.com/feed.xml
 
   # ---------- rules ----------
   - tag: Regulations.gov weekly

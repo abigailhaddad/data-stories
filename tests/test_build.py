@@ -24,8 +24,8 @@ GROUPS = {
         "EHRI data releases", "Federal union contracts", "OPM what's what", "EEOC decisions", "Senior tech jobs",
         "Schedule Policy/Career jobs", "Blink-and-you-missed-it jobs", "USAJobs oddities"],
     "Contracts and spending": [
-        "J&A digest", "RFP Watch", "OTA Watch", "DoD contract announcements", "USAspending awards"],
-    "Rules and decisions": ["Regulations.gov weekly", "OIRA meetings", "Board decisions this week"],
+        "J&A digest", "FAR overhaul and acquisition rules", "RFP Watch", "OTA Watch", "DoD contract announcements", "USAspending awards"],
+    "Rules and decisions": ["OMB what's what", "Regulations.gov weekly", "OIRA meetings", "Board decisions this week"],
 }
 TAGS = [t for tags in GROUPS.values() for t in tags]
 
