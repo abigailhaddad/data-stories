@@ -21,7 +21,7 @@ GROUPS = {
         "AI news", "Federal workforce", "Nuclear energy", "Permitting reform", "Jones Act", "Paperwork Reduction Act",
         "Privacy Act", "Transparency, ethics and congressional capacity"],
     "Federal jobs and workforce": [
-        "EHRI data releases", "Federal union contracts", "EEOC decisions", "Senior tech jobs",
+        "EHRI data releases", "Federal union contracts", "OPM what's what", "EEOC decisions", "Senior tech jobs",
         "Schedule Policy/Career jobs", "Blink-and-you-missed-it jobs", "USAJobs oddities"],
     "Contracts and spending": [
         "J&A digest", "RFP Watch", "OTA Watch", "DoD contract announcements", "USAspending awards"],

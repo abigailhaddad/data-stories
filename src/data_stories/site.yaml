@@ -223,6 +223,13 @@ topics:
       - text: Code
         url: https://github.com/abigailhaddad/opm-cba-archive
 
+  - tag: "OPM what's what"
+    group: workforce
+    description: >-
+      New OPM rules, memos and guidance each week: a headline and a link for each.
+    site: https://opm-whats-what.abigailhaddad.com/
+    feed: https://opm-whats-what.abigailhaddad.com/feed.xml
+
   # eeoc-digest is public; the deploy still reads it with its read-only deploy key (EEOC_DIGEST_DEPLOY_KEY).
   - tag: EEOC decisions
     group: workforce
