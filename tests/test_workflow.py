@@ -8,7 +8,7 @@ WF = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github" / "workflow
 NOTIFY = WF["jobs"]["notify"]
 
 
-PIN = "abigailhaddad/topic-mail/.github/workflows/notify.yml@15335284bae4b61bf3212f8d4fb349de39259eed"
+PIN = "abigailhaddad/topic-mail/.github/workflows/notify.yml@afd5ffc1268f0646b2521dcafe2fdf4045a1b34c"
 
 
 def test_notify_is_topic_mails_reusable_workflow_after_the_deploy():
